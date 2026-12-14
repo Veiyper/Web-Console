@@ -127,7 +127,8 @@ Le terminal ne fournit pas d'éditeur de texte ni de redirection vers un fichier
 | `crt` | Affiche l'état du mode CRT et du son. |
 | `whitenoise` | En mode CRT avec le son activé, affiche des grains noirs et blancs régénérés aléatoirement sur l'écran et joue du bruit blanc jusqu'à la prochaine touche. |
 | `fortune` | Tire une maxime aléatoire de la machine. |
-| `coffee` | Affiche un café ASCII. |
+| `coffee` | Affiche un café ASCII et pose une tasse décorative à gauche de l'écran; en mode CRT, elle apparaît juste derrière le moniteur. |
+| `drink` | Boit le café et retire la tasse du décor. |
 | `cowsay TEXTE` | Fait afficher un message par une vache ASCII. Exemple : `cowsay "bonjour Vesper"`. |
 | `matrix` | Affiche un court flux de caractères mystérieux. |
 | `sudo COMMANDE` | Simule une demande de privilèges; l'accès normal est refusé. |
@@ -154,7 +155,9 @@ L'arborescence est simulée et commence dans le dossier personnel :
 |   |   |-- snake.run
 |   |   |-- tetris.run
 |   |   |-- hotcold.run
-|   |   `-- cipher.run
+|   |   |-- cipher.run
+|   |   |-- minesweeper.run
+|   |   `-- pong.run
 |   |-- audio/
 |   |   `-- echoes.run
 |   `-- simulations/
@@ -195,11 +198,13 @@ Le terminal affiche un mot inversé et un indice. Remettez les lettres dans le b
 ```text
 cd ~/games/audio
 echoes.run
+tones
+tones 3
 repeat
 repeat 1 4 2 3
 ```
 
-Écoutez les quatre tons, puis répétez leurs numéros avec `repeat`. Ils sont classés du plus grave au plus aigu : `1` = 330 Hz, `2` = 392 Hz, `3` = 440 Hz et `4` = 523 Hz. `repeat` sans argument rejoue la séquence. Vous avez trois essais. Si le son est coupé, la séquence s'affiche pour permettre de jouer en mode silencieux.
+Pendant une partie `echoes.run`, `tones` joue les numéros `1`, `2`, `3` et `4` dans l'ordre; `tones 1` à `tones 4` joue uniquement le ton demandé. Un seul numéro de `1` à `4` est accepté. Les tons sont classés du plus grave au plus aigu : `1` = 330 Hz, `2` = 392 Hz, `3` = 440 Hz et `4` = 523 Hz. Écoutez ensuite la séquence du jeu, puis répétez ses numéros avec `repeat`. `repeat` sans argument rejoue la séquence. Vous avez trois essais. Si le son est coupé, la séquence s'affiche pour permettre de jouer en mode silencieux.
 
 #### Snake
 
@@ -218,6 +223,28 @@ tetris.run
 ```
 
 Les pièces tombent automatiquement. Utilisez les flèches gauche/droite pour les déplacer, bas pour accélérer leur descente, haut pour les tourner et Espace pour les lâcher. `P` met en pause et `Échap` quitte. Les lignes complètes rapportent des points.
+
+#### Démineur
+
+```text
+cd ~/games/arcade
+minesweeper.run
+reveal B3
+flag D5
+```
+
+La grille fait 8 × 8 et contient dix mines. Commencez par `reveal CASE` : la première case ouverte est toujours sûre. Les chiffres indiquent le nombre de mines dans les cases voisines. `#` représente une case cachée, `F` un drapeau et `.` une case vide. Après cette première ouverture, utilisez `flag CASE` pour poser ou retirer un drapeau. Les coordonnées vont de `A1` à `H8`. Ouvrez toutes les cases sûres pour gagner.
+
+Pendant la partie, seules `reveal CASE`, `flag CASE` et `man COMMANDE` sont acceptées; `Échap` quitte la partie. La grille est conservée au bas de la sortie et les messages de la commande précédente sont remplacés à chaque action, pour qu'elle reste visible.
+
+#### Pong
+
+```text
+cd ~/games/arcade
+pong.run
+```
+
+Au lancement, choisissez un niveau de difficulté de 1 à 5 pour le bot (1 débutant, 5 expert); le premier à cinq points gagne. Chaque service part en diagonale. La balle démarre lentement puis accélère par paliers, affichés `VIT 1/3` à `VIT 3/3`; chaque point remet sa vitesse à `VIT 1/3`. Déplacez votre palette avec les flèches haut/bas ou `W`/`S`. `P` ou Espace met en pause et `Échap` quitte.
 
 `maze.run` et `orbit.run`, dans `~/games/simulations`, restent des mini-simulations textuelles.
 

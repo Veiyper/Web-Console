@@ -116,6 +116,8 @@
     }
 
     .workstation {
+      position: relative;
+      isolation: isolate;
       width: min(1360px, 100%);
       height: 100%;
       margin: 0 auto;
@@ -130,12 +132,94 @@
       transition: opacity .55s ease, transform .55s ease, visibility .55s ease;
     }
 
+    .coffee-cup {
+      position: absolute;
+      z-index: 0;
+      bottom: clamp(54px, 8vh, 92px);
+      left: max(12px, calc(50% - 650px));
+      width: 88px;
+      color: #947a54;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px) rotate(-5deg);
+      transition: opacity .35s ease, transform .35s ease;
+      filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .72));
+    }
+
+    .coffee-cup svg { display: block; width: 100%; overflow: visible; }
+    .coffee-body { fill: #302d26; stroke: currentColor; stroke-width: 2; }
+    .coffee-liquid { fill: #382519; stroke: #b19a70; stroke-width: 1.4; }
+    .coffee-handle, .coffee-saucer {
+      fill: none;
+      stroke: currentColor;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 4;
+    }
+    .coffee-highlight { fill: none; stroke: rgba(235, 217, 177, .4); stroke-linecap: round; stroke-width: 2; }
+    .coffee-steam {
+      fill: none;
+      stroke: #b5a17c;
+      stroke-linecap: round;
+      stroke-width: 2;
+      animation: coffee-steam-rise 2.8s ease-in-out infinite;
+    }
+    .steam-two { animation-delay: .6s; }
+    .steam-three { animation-delay: 1.2s; }
+    .workstation.coffee-served .coffee-cup {
+      opacity: .76;
+      transform: translateY(0) rotate(-5deg);
+    }
+
+    .workstation.crt-view .coffee-cup {
+      bottom: clamp(64px, 9vh, 112px);
+      left: max(12px, calc(50% - 660px));
+      width: 102px;
+      color: #9c896a;
+      filter: drop-shadow(8px 13px 7px rgba(0, 0, 0, .8)) drop-shadow(-2px -2px 2px rgba(214, 181, 126, .12));
+      transform: perspective(460px) rotateY(-14deg) rotateX(5deg) rotate(-5deg);
+    }
+
+    .workstation.crt-view.coffee-served .coffee-cup {
+      transform: perspective(460px) rotateY(-14deg) rotateX(5deg) rotate(-5deg);
+    }
+
+    .workstation.crt-view .coffee-body {
+      fill: url("#coffee-ceramic");
+      stroke: #8c795a;
+      stroke-width: 2.4;
+    }
+
+    .workstation.crt-view .coffee-liquid {
+      fill: url("#coffee-liquid-surface");
+      stroke: #b19a70;
+    }
+
+    .workstation.crt-view .coffee-rim {
+      fill: #433c30;
+      stroke: #a08a65;
+      stroke-width: 1.5;
+    }
+
+    .workstation.crt-view .coffee-surface {
+      fill: url("#coffee-liquid-surface");
+      stroke: #806344;
+      stroke-width: 1;
+    }
+
+    @keyframes coffee-steam-rise {
+      0%, 100% { opacity: .25; transform: translateY(2px); }
+      50% { opacity: .8; transform: translateY(-2px); }
+    }
+
     .workstation.is-live {
       visibility: visible;
       opacity: 1;
       pointer-events: auto;
       transform: none;
     }
+
+    .workstation[hidden] { display: none; }
 
     button, input { font: inherit; }
     button { color: inherit; }
@@ -145,6 +229,7 @@
       height: 100%;
       min-height: 0;
       flex: 1 1 auto;
+      z-index: 1;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
@@ -751,6 +836,31 @@
     .help-command { color: var(--bright); }
     .help-description { color: var(--text); }
     .hint { margin-top: 25px; color: var(--dim); font-size: 11px; }
+
+    @media (max-width: 1440px) {
+      .workstation.coffee-served .coffee-cup {
+        z-index: 2;
+        opacity: .28;
+      }
+
+      .workstation.crt-view.coffee-served .coffee-cup { opacity: .32; }
+    }
+
+    @media (max-width: 1120px) {
+      .workstation.coffee-served .coffee-cup {
+        z-index: 2;
+        bottom: 76px;
+        left: 10px;
+        width: 52px;
+        opacity: .18;
+      }
+
+      .workstation.crt-view.coffee-served .coffee-cup {
+        bottom: 88px;
+        width: 66px;
+        opacity: .2;
+      }
+    }
 
     @media (max-width: 600px) {
       body { height: 100vh; height: 100dvh; padding: 0; }

@@ -141,8 +141,10 @@
       }
 
       function getCommandCompletions(prefix, includePrograms) {
-        let names = commandNames.concat(Object.keys(aliases));
-        if (includePrograms) {
+        let names = activeGame && activeGame.type === "minesweeper"
+          ? ["reveal", "flag", "man"]
+          : commandNames.concat(Object.keys(aliases));
+        if (includePrograms && (!activeGame || activeGame.type !== "minesweeper")) {
           const node = getNode(currentPath);
           if (node && node.type === "directory") {
             names = names.concat(Object.keys(node.children).filter(function (name) {
@@ -262,8 +264,13 @@
           updateCommandMirror();
         }
         if (matches.length > 1) {
+          const minesweeperGame = activeGame && activeGame.type === "minesweeper" ? activeGame : null;
+          if (minesweeperGame) output.replaceChildren(minesweeperGame.instructions);
           appendLine(matches.map(function (match) { return match.label; }).join("    "), "info");
-          appendSpacer();
+          if (minesweeperGame) {
+            output.appendChild(minesweeperGame.board);
+            scrollToBottom();
+          } else appendSpacer();
         }
         return Boolean(replacement);
       }
@@ -312,6 +319,13 @@
       function scrollToBottom() {
         terminal.scrollTop = terminal.scrollHeight;
         terminalWasAtBottom = true;
+      }
+
+      function clearTerminalOutput() {
+        const game = activeGame && activeGame.type === "minesweeper" ? activeGame : null;
+        if (game) output.replaceChildren(game.instructions, game.board);
+        else output.replaceChildren();
+        scrollToBottom();
       }
 
       function appendSpacer() {
@@ -466,6 +480,10 @@
         if (requested === "repeat") {
           appendLine("HAUTEUR DES TONS", "success");
           appendLine("  1 = 330 Hz (plus grave), 2 = 392 Hz, 3 = 440 Hz, 4 = 523 Hz (plus aigu).");
+        }
+        if (requested === "tones") {
+          appendLine("TONS DE RÉFÉRENCE", "success");
+          appendLine("  Sans argument, joue les quatre tons; avec un numéro de 1 à 4, joue uniquement ce ton.");
         }
         appendLine("NOTE", "success");
         appendLine("  Les commandes sont simulées dans le terminal Vesper; elles ne lancent aucun programme système.");
@@ -633,7 +651,16 @@
         if (!trimmed) return;
         history.push(trimmed);
         historyIndex = history.length;
+        const minesweeperGame = activeGame && activeGame.type === "minesweeper" ? activeGame : null;
+        if (minesweeperGame) output.replaceChildren(minesweeperGame.instructions);
         appendLine(currentPrompt() + trimmed, "command-line");
+
+        if (activeGame && activeGame.type === "pongSetup") {
+          if (/^[1-5]$/.test(trimmed)) startPongMatch(Number(trimmed));
+          else appendLine("Choisissez une difficulté de 1 à 5, ou appuyez sur Échap pour annuler.", "error");
+          if (workstation.classList.contains("is-live")) appendSpacer();
+          return;
+        }
 
         const entered = parseArguments(trimmed);
         const typedCommand = (entered.shift() || "").toLowerCase();
@@ -643,7 +670,9 @@
         const command = (expanded.shift() || "").toLowerCase();
         if (command !== "true") consecutiveTrueCount = 0;
         const handler = handlers[command];
-        if (handler) handler(expanded);
+        if (minesweeperGame && ["reveal", "flag", "man"].indexOf(command) === -1) {
+          appendLine("Pendant le démineur, seules reveal CASE, flag CASE et man COMMANDE sont disponibles. Échap quitte.", "error");
+        } else if (handler) handler(expanded);
         else {
           const programPath = command.indexOf("/") === -1
             ? currentPath.concat(command)
@@ -653,6 +682,10 @@
           else appendLine(command + ": commande inconnue. Essayez « help ».", "error");
         }
         if (workstation.classList.contains("is-live")) appendSpacer();
+        if (minesweeperGame) {
+          output.appendChild(minesweeperGame.board);
+          scrollToBottom();
+        }
       }
 
       function launchProgram(node, args) {
@@ -708,15 +741,23 @@
       }
 
       function placeSnakeFood(game) {
-        const freeCells = [];
+        const occupiedCells = new Set(game.snake.map(function (part) {
+          return part.y * game.width + part.x;
+        }));
+        let freeCellCount = 0;
+        let foodX = 0;
+        let foodY = 0;
         for (let y = 0; y < game.height; y++) {
           for (let x = 0; x < game.width; x++) {
-            if (!game.snake.some(function (part) { return part.x === x && part.y === y; })) {
-              freeCells.push({ x: x, y: y });
+            if (occupiedCells.has(y * game.width + x)) continue;
+            freeCellCount++;
+            if (Math.random() < 1 / freeCellCount) {
+              foodX = x;
+              foodY = y;
             }
           }
         }
-        game.food = freeCells.length ? randomItem(freeCells) : null;
+        game.food = freeCellCount ? { x: foodX, y: foodY } : null;
       }
 
       function drawSnakeGame(game) {
@@ -883,25 +924,57 @@
       }
 
       function handleArcadeKey(event) {
-        if (!activeGame || (activeGame.type !== "snake" && activeGame.type !== "tetris")) return false;
+        if (!activeGame) return false;
         const game = activeGame;
+        if (game.type === "pongSetup") {
+          if (event.key !== "Escape") return false;
+          event.preventDefault();
+          activeGame = null;
+          appendLine("Choix de difficulté annulé.", "info");
+          return true;
+        }
+        if (game.type === "minesweeper") {
+          if (event.key !== "Escape") return false;
+          event.preventDefault();
+          finishArcadeGame(game, "Partie de démineur quittée. Les mines restent à leur place.", "info");
+          return true;
+        }
+        if (game.type !== "snake" && game.type !== "tetris" && game.type !== "pong") return false;
         const key = event.key.toLowerCase();
         if (event.key === "Escape") {
           event.preventDefault();
           finishArcadeGame(game, "Partie quittée. Les pixels vous souhaitent bonne continuation.", "info");
           return true;
         }
-        if (key === "p") {
+        if (key === "p" || (game.type === "pong" && event.code === "Space")) {
           event.preventDefault();
           game.paused = !game.paused;
-          if (game.type === "snake") drawSnakeGame(game);
-          else drawTetrisGame(game);
+          drawArcadeGame(game);
           return true;
         }
 
         if (game.paused) {
-          if (["arrowleft", "arrowright", "arrowdown", "arrowup", " ", "w", "a", "s", "d"].indexOf(key) !== -1) {
+          const movementKeys = game.type === "pong"
+            ? ["arrowup", "arrowdown", "w", "s"]
+            : ["arrowleft", "arrowright", "arrowdown", "arrowup", " ", "w", "a", "s", "d"];
+          if (movementKeys.indexOf(key) !== -1) {
             event.preventDefault();
+            return true;
+          }
+          return false;
+        }
+
+        if (game.type === "pong") {
+          if (key === "arrowup" || key === "w") {
+            event.preventDefault();
+            game.playerY = Math.max(1, game.playerY - 1);
+            drawPongGame(game);
+            return true;
+          }
+          if (key === "arrowdown" || key === "s") {
+            event.preventDefault();
+            game.playerY = Math.min(game.height - game.paddleHeight - 1, game.playerY + 1);
+            drawPongGame(game);
             return true;
           }
           return false;
@@ -946,6 +1019,302 @@
         } else return false;
         event.preventDefault();
         return true;
+      }
+
+      function drawArcadeGame(game) {
+        if (game.type === "snake") drawSnakeGame(game);
+        else if (game.type === "tetris") drawTetrisGame(game);
+        else if (game.type === "pong") drawPongGame(game);
+      }
+
+      function startMinesweeperGame() {
+        const game = {
+          type: "minesweeper",
+          width: 8,
+          height: 8,
+          mineCount: 10,
+          cells: Array.from({ length: 8 }, function () {
+            return Array.from({ length: 8 }, function () {
+              return { mine: false, revealed: false, flagged: false, adjacent: 0 };
+            });
+          }),
+          initialized: false,
+          revealedSafe: 0,
+          board: createArcadeBoard("Démineur, grille de huit cases sur huit"),
+          instructions: null
+        };
+        activeGame = game;
+        drawMinesweeperGame(game);
+        game.instructions = appendLine("DÉMINEUR — reveal CASE ouvre une case; flag CASE pose ou retire un drapeau; man COMMANDE affiche l'aide. Échap quitte.", "info");
+      }
+
+      function drawMinesweeperGame(game) {
+        const flags = game.cells.reduce(function (total, row) {
+          return total + row.filter(function (cell) { return cell.flagged; }).length;
+        }, 0);
+        const lines = [
+          "DÉMINEUR  MINES " + game.mineCount + "  DRAPEAUX " + flags + "  SÛRES " + game.revealedSafe + "/" + (game.width * game.height - game.mineCount),
+          "     A B C D E F G H",
+          "   +" + "-".repeat(game.width * 2 + 3) + "+"
+        ];
+        game.cells.forEach(function (row, y) {
+          const marks = row.map(function (cell) {
+            if (cell.flagged) return "F";
+            if (!cell.revealed) return "#";
+            if (cell.mine) return "*";
+            return cell.adjacent ? String(cell.adjacent) : ".";
+          });
+          lines.push(String(y + 1).padStart(2, " ") + " | " + marks.join(" ") + " |");
+        });
+        lines.push("   +" + "-".repeat(game.width * 2 + 3) + "+");
+        game.board.textContent = lines.join("\n");
+        game.board.setAttribute("aria-label", "Démineur, " + game.revealedSafe + " cases sûres révélées et " + flags + " drapeaux");
+      }
+
+      function initializeMinesweeper(game, safeX, safeY) {
+        const candidates = [];
+        for (let y = 0; y < game.height; y++) {
+          for (let x = 0; x < game.width; x++) {
+            if (Math.abs(x - safeX) <= 1 && Math.abs(y - safeY) <= 1) continue;
+            candidates.push({ x: x, y: y });
+          }
+        }
+        for (let i = 0; i < game.mineCount; i++) {
+          const index = Math.floor(Math.random() * candidates.length);
+          const position = candidates.splice(index, 1)[0];
+          game.cells[position.y][position.x].mine = true;
+        }
+        for (let y = 0; y < game.height; y++) {
+          for (let x = 0; x < game.width; x++) {
+            const cell = game.cells[y][x];
+            if (cell.mine) continue;
+            for (let dy = -1; dy <= 1; dy++) {
+              for (let dx = -1; dx <= 1; dx++) {
+                const neighbor = game.cells[y + dy] && game.cells[y + dy][x + dx];
+                if (neighbor && neighbor.mine) cell.adjacent++;
+              }
+            }
+          }
+        }
+        game.initialized = true;
+      }
+
+      function getMinesweeperCoordinate(args) {
+        const match = args.length === 1 ? /^([A-H])([1-8])$/i.exec(args[0]) : null;
+        if (!match) {
+          appendLine("Coordonnée invalide. Utilisez une case de A1 à H8, par exemple reveal B3.", "error");
+          return null;
+        }
+        return { x: match[1].toUpperCase().charCodeAt(0) - 65, y: Number(match[2]) - 1 };
+      }
+
+      function revealMinesweeperCell(args) {
+        if (!activeGame || activeGame.type !== "minesweeper") {
+          appendLine("Aucune partie de démineur. Lancez minesweeper.run dans ~/games/arcade.", "info");
+          return;
+        }
+        const game = activeGame;
+        const position = getMinesweeperCoordinate(args);
+        if (!position) return;
+        const selected = game.cells[position.y][position.x];
+        if (selected.flagged || selected.revealed) {
+          appendLine(selected.flagged ? "Cette case porte un drapeau; retirez-le avant de l'ouvrir." : "Cette case est déjà ouverte.", "info");
+          return;
+        }
+        if (!game.initialized) initializeMinesweeper(game, position.x, position.y);
+        if (selected.mine) {
+          game.cells.forEach(function (row) {
+            row.forEach(function (cell) { if (cell.mine) cell.revealed = true; });
+          });
+          drawMinesweeperGame(game);
+          finishArcadeGame(game, "BOUM — mine déclenchée en " + args[0].toUpperCase() + ". Relancez minesweeper.run pour recommencer.", "error");
+          return;
+        }
+
+        const pending = [position];
+        const visited = new Set();
+        while (pending.length) {
+          const current = pending.pop();
+          const key = current.y * game.width + current.x;
+          const cell = game.cells[current.y][current.x];
+          if (visited.has(key) || cell.flagged || cell.revealed || cell.mine) continue;
+          visited.add(key);
+          cell.revealed = true;
+          game.revealedSafe++;
+          if (cell.adjacent === 0) {
+            for (let dy = -1; dy <= 1; dy++) {
+              for (let dx = -1; dx <= 1; dx++) {
+                const x = current.x + dx;
+                const y = current.y + dy;
+                if (x >= 0 && x < game.width && y >= 0 && y < game.height) pending.push({ x: x, y: y });
+              }
+            }
+          }
+        }
+        if (game.revealedSafe === game.width * game.height - game.mineCount) {
+          game.cells.forEach(function (row) {
+            row.forEach(function (cell) { if (cell.mine) cell.flagged = true; });
+          });
+          drawMinesweeperGame(game);
+          finishArcadeGame(game, "Grille neutralisée. Aucune mine n'a été réveillée.", "success");
+          return;
+        }
+        drawMinesweeperGame(game);
+      }
+
+      function toggleMinesweeperFlag(args) {
+        if (!activeGame || activeGame.type !== "minesweeper") {
+          appendLine("Aucune partie de démineur. Lancez minesweeper.run dans ~/games/arcade.", "info");
+          return;
+        }
+        const position = getMinesweeperCoordinate(args);
+        if (!position) return;
+        const game = activeGame;
+        if (!game.initialized) {
+          appendLine("Ouvrez d'abord une case avec reveal; les drapeaux seront disponibles ensuite.", "info");
+          return;
+        }
+        const cell = game.cells[position.y][position.x];
+        if (cell.revealed) {
+          appendLine("Impossible de marquer une case déjà ouverte.", "info");
+          return;
+        }
+        const flagCount = game.cells.reduce(function (total, row) {
+          return total + row.filter(function (item) { return item.flagged; }).length;
+        }, 0);
+        if (!cell.flagged && flagCount >= game.mineCount) {
+          appendLine("Vous n'avez plus de drapeaux disponibles.", "error");
+          return;
+        }
+        cell.flagged = !cell.flagged;
+        drawMinesweeperGame(game);
+      }
+
+      function startPongGame() {
+        activeGame = { type: "pongSetup" };
+        appendLine("PONG — choisissez la difficulté du bot de 1 à 5 : 1 débutant, 2 facile, 3 standard, 4 rapide, 5 expert. Saisissez un chiffre; Échap annule.", "info");
+      }
+
+      function startPongMatch(difficulty) {
+        const game = {
+          type: "pong",
+          width: 36,
+          height: 14,
+          paddleHeight: 3,
+          difficulty: difficulty,
+          opponentReactionTicks: [0, 6, 4, 3, 2, 1][difficulty],
+          opponentStepSize: [0, 1, 1, 2, 2, 1][difficulty],
+          ballMoveInterval: 3,
+          ballSpeedupTicks: 0,
+          playerY: 5,
+          opponentY: 5,
+          score: 0,
+          opponentScore: 0,
+          tick: 0,
+          paused: false,
+          timer: null,
+          board: createArcadeBoard("Pong, partie contre le processeur")
+        };
+        activeGame = game;
+        resetPongBall(game, Math.random() < 0.5 ? -1 : 1);
+        drawPongGame(game);
+        game.timer = window.setInterval(function () { advancePongGame(game); }, 90);
+        appendLine("PONG — difficulté " + difficulty + "/5. La balle accélère par paliers (VIT 1/3 à 3/3), puis repart à 1/3 à chaque service. Flèches haut/bas ou W/S, P ou Espace pour pause, Échap pour quitter. Premier à 5.", "info");
+      }
+
+      function resetPongBall(game, direction) {
+        game.ballMoveInterval = 3;
+        game.ballSpeedupTicks = 0;
+        game.ballMoveCooldown = game.ballMoveInterval;
+        game.ball = {
+          x: Math.floor(game.width / 2),
+          y: Math.floor(game.height / 2),
+          dx: direction,
+          dy: Math.random() < 0.5 ? -1 : 1
+        };
+      }
+
+      function drawPongGame(game) {
+        const lines = [
+          "PONG " + game.difficulty + "/5  VIT " + (4 - game.ballMoveInterval) + "/3   VOUS " + game.score + "  :  ORDINATEUR " + game.opponentScore + (game.paused ? "  [PAUSE]" : ""),
+          "+" + "-".repeat(game.width) + "+"
+        ];
+        for (let y = 0; y < game.height; y++) {
+          const row = Array(game.width).fill(" ");
+          row[Math.floor(game.width / 2)] = ":";
+          if (y >= game.playerY && y < game.playerY + game.paddleHeight) row[1] = "|";
+          if (y >= game.opponentY && y < game.opponentY + game.paddleHeight) row[game.width - 2] = "|";
+          if (game.ball.y === y) row[game.ball.x] = "O";
+          lines.push("|" + row.join("") + "|");
+        }
+        lines.push("+" + "-".repeat(game.width) + "+");
+        game.board.textContent = lines.join("\n");
+        game.board.setAttribute("aria-label", "Pong, vous " + game.score + ", ordinateur " + game.opponentScore + (game.paused ? ", en pause" : ""));
+      }
+
+      function advancePongGame(game) {
+        if (activeGame !== game || game.paused) return;
+        game.tick++;
+        if (game.tick % game.opponentReactionTicks === 0) {
+          for (let step = 0; step < game.opponentStepSize; step++) {
+            const opponentCenter = game.opponentY + Math.floor(game.paddleHeight / 2);
+            if (opponentCenter < game.ball.y) game.opponentY = Math.min(game.height - game.paddleHeight - 1, game.opponentY + 1);
+            else if (opponentCenter > game.ball.y) game.opponentY = Math.max(1, game.opponentY - 1);
+            else break;
+          }
+        }
+
+        if (game.ballMoveInterval > 1) {
+          game.ballSpeedupTicks++;
+          if (game.ballSpeedupTicks >= 60) {
+            game.ballMoveInterval--;
+            game.ballMoveCooldown = Math.min(game.ballMoveCooldown, game.ballMoveInterval);
+            game.ballSpeedupTicks = 0;
+          }
+        }
+        game.ballMoveCooldown--;
+        if (game.ballMoveCooldown > 0) {
+          drawPongGame(game);
+          return;
+        }
+        game.ballMoveCooldown = game.ballMoveInterval;
+
+        const ball = game.ball;
+        let nextY = ball.y + ball.dy;
+        if (nextY < 0 || nextY >= game.height) {
+          ball.dy *= -1;
+          nextY = ball.y + ball.dy;
+        }
+        let nextX = ball.x + ball.dx;
+        if (ball.dx < 0 && nextX === 1 && nextY >= game.playerY && nextY < game.playerY + game.paddleHeight) {
+          ball.dx = 1;
+          ball.dy = Math.sign(nextY - (game.playerY + 1)) || (Math.random() < 0.5 ? -1 : 1);
+          nextX = 2;
+        } else if (ball.dx > 0 && nextX === game.width - 2 && nextY >= game.opponentY && nextY < game.opponentY + game.paddleHeight) {
+          ball.dx = -1;
+          ball.dy = Math.sign(nextY - (game.opponentY + 1)) || (Math.random() < 0.5 ? -1 : 1);
+          nextX = game.width - 3;
+        }
+        ball.x = nextX;
+        ball.y = nextY;
+        if (ball.x < 1) {
+          game.opponentScore++;
+          if (game.opponentScore >= 5) {
+            drawPongGame(game);
+            finishArcadeGame(game, "Le processeur remporte le match. Il demande une revanche en mode silencieux.", "info");
+            return;
+          }
+          resetPongBall(game, 1);
+        } else if (ball.x > game.width - 2) {
+          game.score++;
+          if (game.score >= 5) {
+            drawPongGame(game);
+            finishArcadeGame(game, "Victoire ! Le processeur réclame une mise à jour.", "success");
+            return;
+          }
+          resetPongBall(game, -1);
+        }
+        drawPongGame(game);
       }
 
       const handlers = {
@@ -1119,7 +1488,7 @@
             return String(index + 1).padStart(3, " ") + "  " + entry;
           }));
         },
-        clear: function () { output.replaceChildren(); },
+        clear: function () { clearTerminalOutput(); },
         whoami: function () { appendLine("guest"); },
         id: function () { appendLine("uid=1000(guest) gid=1000(guest) groupes=1000(guest),24(video),27(audio)"); },
         hostname: function () { appendLine("vesper"); },
@@ -1232,6 +1601,36 @@
             appendLine("Ce n'est pas le mot. Le signal résiste (" + activeGame.attempts + "/5).", "error");
           }
         },
+        reveal: function (args) { revealMinesweeperCell(args); },
+        flag: function (args) { toggleMinesweeperFlag(args); },
+        tones: function (args) {
+          if (!activeGame || activeGame.type !== "echoes") {
+            appendLine("Lancez echoes.run dans ~/games/audio pour tester les tons.", "info");
+            return;
+          }
+          if (args.length > 1 || (args.length === 1 && !/^[1-4]$/.test(args[0]))) {
+            appendLine("Utilisation : tones [1-4]", "error");
+            return;
+          }
+          const notes = args.length ? [Number(args[0])] : [1, 2, 3, 4];
+          const frequencies = [330, 392, 440, 523];
+          const noteDescription = args.length
+            ? "Référence sonore : ton " + notes[0] + " (" + frequencies[notes[0] - 1] + " Hz)."
+            : "Référence sonore : 1, 2, 3, 4, du plus grave au plus aigu.";
+          appendLine(noteDescription, "info");
+          if (soundEnabled) {
+            audioEngine.playEchoSequence(notes);
+            if (!args.length) {
+              appendLine(randomItem([
+                "Le ventilateur a essayé de chanter avec. Il a été recalé.",
+                "Quatre tons, zéro note de frais.",
+                "Le haut-parleur demande un rappel, pas une répétition.",
+                "La machine prétend que le quatrième ton était son préféré."
+              ]), "info");
+            }
+          }
+          else appendLine("Audio coupé; activez le son pour entendre " + (args.length ? "ce ton." : "les quatre tons."), "info");
+        },
         repeat: function (args) {
           if (!activeGame || activeGame.type !== "echoes") {
             appendLine("Aucune séquence en cours. Lancez echoes.run dans ~/games/audio.", "info");
@@ -1287,6 +1686,7 @@
           appendLine(fortunes[Math.floor(Math.random() * fortunes.length)], "success");
         },
         coffee: function () {
+          workstation.classList.add("coffee-served");
           appendLines([" ( (", "  ) )", "........", "|      |]", "|      |", "\\______/ "]);
           appendLine(randomItem([
             "Café virtuel prêt. Attention, il ne refroidit jamais.",
@@ -1294,6 +1694,19 @@
             "Double espresso simulé. Votre processeur peut maintenant paniquer plus vite.",
             "Votre café est prêt. Le sucre est dans un fichier que nous n'avons pas les droits de lire."
           ]));
+        },
+        drink: function () {
+          if (!workstation.classList.contains("coffee-served")) {
+            appendLine("Aucune tasse de café n'attend sur le bureau.", "info");
+            return;
+          }
+          workstation.classList.remove("coffee-served");
+          appendLine(randomItem([
+            "Café bu. Le mug disparaît du bureau; il avait rendez-vous avec /dev/null.",
+            "Tasse vide. Le processeur réclame un remplissage de mémoire.",
+            "Le café est bu; le mug se décompile en silence.",
+            "La caféine est virtuelle. Le besoin d'une autre tasse, lui, persiste."
+          ]), "success");
         },
         cowsay: function (args) {
           const message = (args.join(" ") || "la nuit est calme").slice(0, 58);
@@ -1350,6 +1763,7 @@
           appendLine("MÉMOIRE AUDIO — écoutez les quatre tons.");
           if (soundEnabled) audioEngine.playEchoSequence(activeGame.sequence);
           else appendLine("Audio coupé; la séquence est : " + activeGame.sequence.join(" "), "info");
+          appendLine("Tons de référence : tones joue les quatre notes; tones 1 à 4 joue une note précise.", "info");
           appendLine("Répétez avec repeat N N N N. repeat seul rejoue les tons.", "success");
         },
         maze: function () {
@@ -1375,6 +1789,12 @@
         },
         tetris: function () {
           startTetrisGame();
+        },
+        minesweeper: function () {
+          startMinesweeperGame();
+        },
+        pong: function () {
+          startPongGame();
         },
         hotcold: function () {
           activeGame = { type: "hotcold", target: Math.floor(Math.random() * 50) + 1, attempts: 0 };
@@ -1426,6 +1846,7 @@
         output.replaceChildren();
         terminal.scrollTop = 0;
         terminalWasAtBottom = true;
+        workstation.classList.remove("coffee-served");
         setSound(false);
         consoleFrame.classList.remove("crt-mode");
         workstation.classList.remove("crt-view");
@@ -1453,6 +1874,7 @@
           }
 
           window.setTimeout(function () {
+            workstation.hidden = false;
             workstation.classList.add("is-live");
             workstation.setAttribute("aria-hidden", "false");
             bootScreen.classList.add("is-dismissed");
@@ -1468,6 +1890,7 @@
       }
 
       function reboot() {
+        workstation.hidden = true;
         resetSession();
         input.blur();
         workstation.classList.remove("is-live");
@@ -1498,13 +1921,14 @@
         consoleFrame.classList.add("screen-shutdown");
 
         const finishPowerOff = function () {
+          workstation.hidden = true;
+          workstation.classList.remove("is-live");
+          workstation.setAttribute("aria-hidden", "true");
           consoleFrame.classList.remove("screen-shutdown");
           crtShutdownEffect.hidden = true;
           resetSession();
           poweringOff = false;
           input.blur();
-          workstation.classList.remove("is-live");
-          workstation.setAttribute("aria-hidden", "true");
           bootScreen.hidden = false;
           bootScreen.classList.remove("booting");
           bootButton.disabled = false;
@@ -1606,7 +2030,7 @@
       });
 
       document.getElementById("clear-button").addEventListener("click", function () {
-        output.replaceChildren();
+        clearTerminalOutput();
         input.focus();
       });
 

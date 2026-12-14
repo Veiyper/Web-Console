@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050906">
+  <title>Console rétro — terminal système</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <section class="boot-screen" id="boot-screen" aria-label="Écran de démarrage">
+    <div class="boot-panel">
+      <div class="boot-title"><span class="brand-mark" aria-hidden="true"></span> VESPER <span class="divider">/</span> BIOS 4.27</div>
+      <button class="boot-button" id="boot-button" type="button" aria-label="Allumer la machine" title="Allumer la machine">
+        <svg class="power-symbol" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2.75v8.5"></path>
+          <path d="M7.05 5.85a8.25 8.25 0 1 0 9.9 0"></path>
+        </svg>
+      </button>
+      <div class="boot-log" id="boot-log" aria-live="polite" aria-relevant="additions"></div>
+      <div class="boot-caption">SESSION LOCALE <span class="divider">/</span> TTY-01</div>
+    </div>
+  </section>
+
+  <div class="workstation" id="workstation" aria-hidden="true">
+    <main class="frame" id="console-frame" aria-label="Console système rétro">
+      <header class="topbar">
+        <div class="brand"><span class="brand-mark" aria-hidden="true"></span> VESPER <span class="divider">/</span> TTY-01</div>
+        <div class="top-meta"><span class="clock-label">LOCAL SESSION</span><span class="divider">·</span><time id="clock">--:--:--</time></div>
+        <div class="actions">
+          <button id="sound-toggle" type="button" aria-pressed="false" title="Activer ou couper les sons">SON : OFF</button>
+          <button id="crt-toggle" type="button" aria-pressed="false" title="Passer à la vue du PC cathodique">CRT : OFF</button>
+          <button id="clear-button" type="button" title="Effacer le terminal">EFFACER</button>
+        </div>
+      </header>
+
+      <section class="terminal" id="terminal" aria-label="Terminal interactif">
+        <div class="screen-content">
+          <div class="welcome">
+            <div>VESPER SYSTEM <span class="divider">/</span> TERMINAL EMULATOR</div>
+            <div><strong>Session ouverte.</strong> Connecté en tant que guest sur tty-01.</div>
+            <div class="hint">Système prêt. Saisissez une commande.</div>
+          </div>
+          <div id="output" aria-live="polite"></div>
+          <form class="prompt-row" id="command-form" autocomplete="off">
+            <label class="prompt" id="prompt-label" for="command-input">guest@vesper:~$&nbsp;</label>
+            <span class="command-entry">
+              <input id="command-input" name="command" aria-label="Commande" spellcheck="false" autocapitalize="off" autocomplete="off">
+              <span id="command-mirror" aria-hidden="true"></span>
+            </span>
+            <span class="cursor-block" aria-hidden="true"></span>
+          </form>
+        </div>
+      </section>
+
+      <footer class="statusbar">
+        <div class="status-left"><span><i class="status-dot" aria-hidden="true"></i>EN LIGNE</span><span class="divider">|</span><span id="cwd-status">~/</span></div>
+        <div class="status-right"><span class="build">BUILD 04.27.91</span><span class="divider">|</span><span id="sound-status">AUDIO DÉSACTIVÉ</span></div>
+      </footer>
+      <div class="crt-controls" aria-hidden="true">
+        <span class="crt-speaker"></span>
+        <span class="crt-badge">VESPER <span>/</span> 14" VGA</span>
+        <span class="crt-hardware">
+          <i class="crt-led"></i>
+          <i class="crt-knob"></i>
+          <i class="crt-knob"></i>
+        </span>
+      </div>
+    </main>
+  </div>
+
+  <script src="script.js" defer></script>
+</body>
+</html>

@@ -1,1 +1,220 @@
-# Web-Console
+# Vesper — console rétro
+
+Vesper est une console rétro autonome qui simule un terminal et son système de fichiers. Elle fonctionne dans le navigateur, sans installation ni dépendance externe.
+
+## Démarrer
+
+Ouvrez `main.html` dans un navigateur moderne, puis cliquez sur le bouton d'alimentation. Une courte séquence BIOS s'affiche avant l'ouverture du terminal. Au démarrage, le terminal indique où trouver l'aide et les jeux.
+
+Le son commence après le clic d'alimentation, car les navigateurs demandent une interaction avant d'autoriser l'audio. Si nécessaire, vérifiez aussi le volume de l'onglet et de l'ordinateur.
+
+## Interface
+
+| Élément | Fonction |
+| --- | --- |
+| `SON : ON/OFF` | Active ou coupe le léger bourdonnement de fond, les clics de frappe et les sons des jeux. |
+| `CRT : ON/OFF` | Passe de la console classique à la façade de moniteur cathodique : verre bombé, phosphore vert, reflets, vignettage, balayage et commandes décoratives. Le boîtier s'adapte à la fenêtre et n'a pas de pied. |
+| `EFFACER` | Efface le texte affiché, sans supprimer les fichiers virtuels ni l'historique. |
+| Zone du terminal | Saisissez les commandes ici. Le défilement se fait dans le terminal, pas sur la page. |
+| `exit` | Efface la session et éteint la machine. Le bouton d'alimentation réapparaît. |
+| `reboot` | Efface la session et relance la séquence de démarrage. |
+
+Le mode CRT conserve une taille de texte fixe. Les boutons `SON` et `CRT` sont réinitialisés lors d'un arrêt ou d'un redémarrage; le son se réactive ensuite au démarrage.
+
+## Utiliser le terminal
+
+Saisissez une commande puis appuyez sur Entrée. Les arguments contenant des espaces peuvent être entourés de guillemets, par exemple `echo "bonjour la machine"`.
+
+Raccourcis clavier :
+
+- Flèche haut / bas : parcourir l'historique des commandes.
+- Tab : complète une commande, une option ou un chemin virtuel selon le contexte. Cela fonctionne notamment avec `cd`, `pushd`, `ls`, `tree`, `cat`, `grep`, `rm` et les autres commandes de fichiers. Les noms de programmes `.run` du dossier courant peuvent aussi être complétés.
+- Si plusieurs choix correspondent, Tab affiche la liste dans le terminal; si possible, la partie commune est complétée. Une complétion unique ajoute `/` après un dossier et une espace après un fichier ou une commande.
+- `?` : raccourci de `help`.
+- `cls` : raccourci de `clear`.
+- `ll` : raccourci de `ls -la`.
+- `..` : raccourci de `cd ..`.
+
+Exemples de complétion :
+
+```text
+hel<Tab>                   -> help (avec une espace finale)
+cd ~/games/ar<Tab>         -> cd ~/games/arcade/
+cd ~/games/a<Tab>          -> propose arcade/ et audio/
+ls ~/games/ar<Tab>         -> complète le chemin vers arcade/
+cat ~/games/re<Tab>        -> complète vers readme.txt
+cd ~/games/arcade
+sn<Tab>                    -> snake.run (avec une espace finale)
+```
+
+### Aide
+
+| Commande | Fonction et exemple |
+| --- | --- |
+| `help` | Affiche la liste des commandes. `help cd` affiche l'aide de `cd`. |
+| `man COMMANDE` | Affiche la syntaxe et la description d'une commande, par exemple `man grep`. |
+
+### Navigation et recherche
+
+| Commande | Fonction et exemple |
+| --- | --- |
+| `ls [-la] [CHEMIN]` | Liste un dossier. `-a` affiche aussi les éléments cachés et `-l` ajoute les détails. Exemple : `ls -la ~/games`. |
+| `cd [CHEMIN]` | Change de dossier. Sans argument, revient à `~`; `cd -` retourne au dossier précédent. Exemple : `cd ~/games/arcade`. |
+| `pwd [-P]` | Affiche le dossier courant. `-P` affiche le chemin virtuel complet. |
+| `tree [-a] [CHEMIN]` | Dessine l'arborescence. `-a` inclut les éléments cachés. |
+| `find [CHEMIN] -name MOTIF` | Recherche des noms, avec `*` comme joker. Exemple : `find ~/games -name "*.run"`. |
+| `pushd DOSSIER` | Mémorise le dossier actuel puis entre dans le dossier indiqué. |
+| `popd` | Revient au dernier dossier mémorisé par `pushd`. |
+
+Les chemins commencent à `~` (le dossier personnel). `.` désigne le dossier courant et `..` son parent.
+
+### Lire et rechercher dans les fichiers
+
+| Commande | Fonction et exemple |
+| --- | --- |
+| `cat FICHIER...` | Affiche un ou plusieurs fichiers. Exemple : `cat ~/games/readme.txt`. |
+| `less FICHIER` | Affiche le contenu et un marqueur de fin. Dans cette simulation, le texte est affiché d'un coup, sans mode de défilement interactif. |
+| `head [-n N] FICHIER` | Affiche les premières lignes; dix par défaut. Exemple : `head -n 3 docs/logbook.txt`. |
+| `tail [-n N] FICHIER` | Affiche les dernières lignes; dix par défaut. |
+| `grep [-in] TEXTE FICHIER` | Affiche les lignes contenant le texte. `-i` ignore la casse et `-n` numérote les lignes. Exemple : `grep -in "café" docs/logbook.txt`. |
+| `wc FICHIER...` | Compte les lignes, les mots et les caractères de chaque fichier indiqué. |
+| `stat CHEMIN` | Affiche le type, le chemin, la taille (pour un fichier) et la date de modification. |
+
+### Créer et supprimer des éléments virtuels
+
+| Commande | Fonction et exemple |
+| --- | --- |
+| `touch FICHIER` | Crée un fichier vide ou actualise la date de modification d'un fichier existant. Exemple : `touch notes.txt`. |
+| `mkdir [-p] DOSSIER` | Crée un dossier. `-p` crée également les dossiers parents manquants. Exemple : `mkdir -p projets/demo`. |
+| `rm [-r] CHEMIN` | Supprime un fichier. Pour supprimer un dossier et son contenu, utilisez `rm -r DOSSIER`. |
+| `rmdir DOSSIER` | Supprime un dossier uniquement s'il est vide. |
+
+Le terminal ne fournit pas d'éditeur de texte ni de redirection vers un fichier : `echo` et `printf` affichent du texte dans le terminal, ils ne modifient pas les fichiers.
+
+### Texte, historique et session
+
+| Commande | Fonction et exemple |
+| --- | --- |
+| `echo [-n] TEXTE` | Affiche le texte. `-n` est accepté, mais la sortie reste présentée sur sa propre ligne dans cette console. |
+| `printf TEXTE` | Affiche le texte; les séquences `\n` et `\t` deviennent des retours à la ligne et des tabulations. |
+| `history` | Affiche les commandes saisies depuis le dernier démarrage. |
+| `history -c` | Efface l'historique sans supprimer les fichiers. |
+| `clear` | Efface la sortie visible du terminal, comme le bouton `EFFACER`. |
+
+### Informations système simulées
+
+| Commande | Fonction et exemple |
+| --- | --- |
+| `whoami` | Affiche l'utilisateur courant (`guest`). |
+| `id` | Affiche l'identifiant et les groupes simulés de l'utilisateur. |
+| `hostname` | Affiche le nom de la machine. |
+| `uname [-a]` | Affiche le nom du système; `-a` ajoute les détails simulés. |
+| `date [--iso]` | Affiche la date locale; `--iso` utilise le format ISO. |
+| `cal [MOIS] [ANNÉE]` | Affiche le calendrier du mois courant ou du mois et de l'année indiqués. Exemple : `cal 12 2026`. |
+| `uptime` | Affiche la durée depuis le démarrage de la session. |
+| `env` | Affiche les variables d'environnement fictives. |
+| `alias` | Affiche les raccourcis disponibles. |
+| `which COMMANDE` | Indique le chemin virtuel d'une commande intégrée. |
+| `ping HÔTE` | Affiche un test de connexion simulé. Aucune requête réseau n'est envoyée. |
+
+### Commandes de service et commandes amusantes
+
+| Commande | Fonction et exemple |
+| --- | --- |
+| `weather` | Donne une météo imaginaire du sous-sol. |
+| `diagnostics` | Lance un autotest humoristique de la mémoire, du phosphore, du ventilateur, du réseau et du café. |
+| `crt` | Affiche l'état du mode CRT et du son. |
+| `fortune` | Tire une maxime aléatoire de la machine. |
+| `coffee` | Affiche un café ASCII. |
+| `cowsay TEXTE` | Fait afficher un message par une vache ASCII. Exemple : `cowsay "bonjour Vesper"`. |
+| `matrix` | Affiche un court flux de caractères mystérieux. |
+| `sudo COMMANDE` | Simule une demande de privilèges; l'accès normal est refusé. |
+| `true` | Renvoie un succès silencieux. |
+| `false` | Affiche un code de sortie simulé égal à 1. |
+
+Quelques secrets ne sont pas listés par `help` : essayez `knock` et `sudo make me a sandwich`.
+
+## Dossiers virtuels et jeux
+
+L'arborescence est simulée et commence dans le dossier personnel :
+
+```text
+~/
+|-- readme.txt
+|-- .signal
+|-- docs/
+|   |-- manual.txt
+|   |-- commands.txt
+|   `-- logbook.txt
+|-- games/
+|   |-- readme.txt
+|   |-- arcade/
+|   |   |-- snake.run
+|   |   |-- tetris.run
+|   |   |-- hotcold.run
+|   |   `-- cipher.run
+|   |-- audio/
+|   |   `-- echoes.run
+|   `-- simulations/
+|       |-- maze.run
+|       `-- orbit.run
+`-- system/
+    |-- about.txt
+    |-- config.ini
+    `-- motd.txt
+```
+
+Pour découvrir les jeux, essayez `cd ~/games`, puis `ls` ou `cat readme.txt`. Un fichier de jeu ne se lance que depuis son dossier (ou avec son chemin complet). Il suffit ensuite de saisir son nom, sans commande `run`.
+
+### Jeux jouables
+
+#### Fréquence cachée
+
+```text
+cd ~/games/arcade
+hotcold.run
+guess 25
+```
+
+Le jeu choisit un entier entre 1 et 50. `guess NOMBRE` indique si la proposition est trop haute ou trop basse, avec un indice de température. Vous avez huit essais.
+
+#### Déchiffrement
+
+```text
+cd ~/games/arcade
+cipher.run
+answer MOT
+```
+
+Le terminal affiche un mot inversé et un indice. Remettez les lettres dans le bon ordre et proposez le résultat avec `answer MOT`. Vous avez cinq essais.
+
+#### Mémoire sonore
+
+```text
+cd ~/games/audio
+echoes.run
+repeat
+repeat 1 4 2 3
+```
+
+Écoutez les quatre tons, puis répétez leurs numéros de 1 à 4 avec `repeat`. `repeat` sans argument rejoue la séquence. Vous avez trois essais. Si le son est coupé, la séquence s'affiche pour permettre de jouer en mode silencieux.
+
+### Autres jeux
+
+- `snake.run` et `tetris.run`, dans `~/games/arcade`, affichent de courtes démonstrations en ASCII.
+- `maze.run` et `orbit.run`, dans `~/games/simulations`, affichent des mini-simulations textuelles.
+
+Ces quatre jeux sont des démonstrations statiques; seuls la fréquence, le déchiffrement et la mémoire sonore sont interactifs.
+
+## Données et limites
+
+Toutes les commandes, les fichiers et les jeux sont simulés dans la page. Ils ne lancent aucun programme de l'ordinateur, n'accèdent pas à son système de fichiers et n'envoient pas de requêtes réseau. Les changements effectués avec `mkdir`, `touch` ou `rm`, l'historique et l'état d'un jeu restent en mémoire uniquement.
+
+`reboot` efface les changements virtuels, l'historique et la partie en cours avant de relancer le démarrage. `exit` fait la même remise à zéro puis éteint la machine. Actualiser ou fermer la page perd également les changements de la session.
+
+## Fichiers du projet
+
+- `main.html` : structure de la page, du bouton d'alimentation et du terminal.
+- `styles.css` : styles de la console, du boîtier CRT et des mises en page adaptatives.
+- `script.js` : commandes, système de fichiers virtuels, jeux, sons et séquence de démarrage.
+- `README.md` : ce guide.

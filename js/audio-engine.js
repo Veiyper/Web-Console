@@ -4,6 +4,7 @@
   function createAudioEngine(onUnavailable, onBlocked) {
     let audioContext = null;
     let ambientNodes = null;
+    let whiteNoiseNodes = null;
 
     function start() {
       if (!audioContext) {
@@ -54,6 +55,81 @@
       noise.stop(now + duration);
       oscillator.start(now);
       oscillator.stop(now + duration);
+    }
+
+    function playBootSound() {
+      if (!start()) return;
+      playKeySound("Enter");
+      const now = audioContext.currentTime + 0.04;
+      playFanStart(now);
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = "sawtooth";
+      oscillator.frequency.setValueAtTime(58, now);
+      oscillator.frequency.exponentialRampToValueAtTime(118, now + 0.36);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.018, now + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(now);
+      oscillator.stop(now + 0.41);
+      playTone(520, now + 0.46, 0.12);
+      playTone(780, now + 0.65, 0.2);
+    }
+
+    function playFanStart(startTime) {
+      const duration = 1.8;
+      const buffer = audioContext.createBuffer(1, Math.ceil(audioContext.sampleRate * duration), audioContext.sampleRate);
+      const samples = buffer.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * 0.22;
+
+      const noise = audioContext.createBufferSource();
+      const highPass = audioContext.createBiquadFilter();
+      const lowPass = audioContext.createBiquadFilter();
+      const gain = audioContext.createGain();
+      noise.buffer = buffer;
+      highPass.type = "highpass";
+      highPass.frequency.value = 100;
+      lowPass.type = "lowpass";
+      lowPass.frequency.setValueAtTime(360, startTime);
+      lowPass.frequency.exponentialRampToValueAtTime(1200, startTime + 0.38);
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.012, startTime + 0.22);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+      noise.connect(highPass);
+      highPass.connect(lowPass);
+      lowPass.connect(gain);
+      gain.connect(audioContext.destination);
+      noise.start(startTime);
+      noise.stop(startTime + duration);
+    }
+
+    function startWhiteNoise() {
+      if (whiteNoiseNodes) return true;
+      if (!start()) return false;
+      const buffer = audioContext.createBuffer(1, audioContext.sampleRate, audioContext.sampleRate);
+      const samples = buffer.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * 0.3;
+
+      const source = audioContext.createBufferSource();
+      const gain = audioContext.createGain();
+      source.buffer = buffer;
+      source.loop = true;
+      gain.gain.value = 0.025;
+      source.connect(gain);
+      gain.connect(audioContext.destination);
+      source.start();
+      whiteNoiseNodes = { source: source, gain: gain };
+      return true;
+    }
+
+    function stopWhiteNoise() {
+      if (!whiteNoiseNodes) return;
+      const nodes = whiteNoiseNodes;
+      whiteNoiseNodes = null;
+      nodes.gain.gain.setTargetAtTime(0, audioContext.currentTime, 0.02);
+      window.setTimeout(function () { nodes.source.stop(); }, 140);
     }
 
     function playTone(frequency, startTime, duration) {
@@ -131,10 +207,13 @@
 
     return {
       playEchoSequence: playEchoSequence,
+      playBootSound: playBootSound,
       playKeySound: playKeySound,
       start: start,
       startAmbient: startAmbient,
-      stopAmbient: stopAmbient
+      stopAmbient: stopAmbient,
+      startWhiteNoise: startWhiteNoise,
+      stopWhiteNoise: stopWhiteNoise
     };
   }
 

@@ -11,6 +11,15 @@
       const cwdStatus = document.getElementById("cwd-status");
       const soundToggle = document.getElementById("sound-toggle");
       const crtToggle = document.getElementById("crt-toggle");
+      const crtExitButton = document.getElementById("crt-exit-button");
+      const crtSoundButton = document.getElementById("crt-sound-button");
+      const crtTestPattern = document.getElementById("crt-test-pattern");
+      const crtStaticCanvas = document.getElementById("crt-static-canvas");
+      const crtStaticContext = crtStaticCanvas.getContext("2d");
+      const opaqueBlackPixel = new Uint32Array(new Uint8Array([0, 0, 0, 255]).buffer)[0];
+      const crtShutdownEffect = document.getElementById("crt-shutdown-effect");
+      const crtTestTitle = document.getElementById("crt-test-title");
+      const crtTestHint = document.getElementById("crt-test-hint");
       const consoleFrame = document.getElementById("console-frame");
       const workstation = document.getElementById("workstation");
       const bootScreen = document.getElementById("boot-screen");
@@ -28,6 +37,14 @@
       let bootTime = Date.now();
       let soundEnabled = false;
       let activeGame = null;
+      let crtTransitioning = false;
+      let poweringOff = false;
+      let consecutiveTrueCount = 0;
+      let testPatternTimer = null;
+      let whiteNoiseActive = false;
+      let crtStaticTimer = null;
+      let crtStaticImageData = null;
+      let crtStaticPixels = null;
       let terminalWasAtBottom = true;
       const audioEngine = window.VesperAudio.create(
         function () { appendLine("Audio indisponible dans ce navigateur.", "error"); },
@@ -36,8 +53,10 @@
           soundEnabled = false;
           soundToggle.setAttribute("aria-pressed", "false");
           soundToggle.textContent = "SON : OFF";
+          crtSoundButton.setAttribute("aria-pressed", "false");
           soundStatus.textContent = "AUDIO BLOQUÉ";
           audioEngine.stopAmbient();
+          stopWhiteNoiseMode();
           appendLine("Le navigateur a bloqué l'audio : " + error.message, "error");
         }
       );
@@ -302,6 +321,77 @@
         appendMarkup(spacer);
       }
 
+      function hideTestPattern() {
+        if (testPatternTimer) window.clearTimeout(testPatternTimer);
+        testPatternTimer = null;
+        if (crtStaticTimer !== null) {
+          window.clearInterval(crtStaticTimer);
+          crtStaticTimer = null;
+        }
+        crtStaticImageData = null;
+        crtStaticPixels = null;
+        document.body.classList.remove("crt-screen-bright");
+        crtTestPattern.hidden = true;
+        crtTestPattern.classList.remove("is-noise");
+        crtTestTitle.textContent = "PLEASE STAND BY";
+        crtTestHint.textContent = "";
+      }
+
+      function drawCrtStatic() {
+        const bounds = crtTestPattern.getBoundingClientRect();
+        const width = Math.max(1, Math.ceil(bounds.width / 2));
+        const height = Math.max(1, Math.ceil(bounds.height / 2));
+        if (!crtStaticImageData || !crtStaticPixels ||
+            crtStaticCanvas.width !== width || crtStaticCanvas.height !== height) {
+          crtStaticCanvas.width = width;
+          crtStaticCanvas.height = height;
+          crtStaticImageData = crtStaticContext.createImageData(width, height);
+          crtStaticPixels = new Uint32Array(crtStaticImageData.data.buffer);
+        }
+        for (let index = 0; index < crtStaticPixels.length; index++) {
+          crtStaticPixels[index] = Math.random() < 0.5 ? 0xffffffff : opaqueBlackPixel;
+        }
+        crtStaticContext.putImageData(crtStaticImageData, 0, 0);
+      }
+
+      function startCrtStatic() {
+        drawCrtStatic();
+        if (crtStaticTimer === null) crtStaticTimer = window.setInterval(drawCrtStatic, 50);
+      }
+
+      function showTestPattern(title, hint, duration) {
+        if (testPatternTimer) window.clearTimeout(testPatternTimer);
+        testPatternTimer = null;
+        crtTestTitle.textContent = title;
+        crtTestHint.textContent = hint;
+        crtTestPattern.classList.toggle("is-noise", title === "NO SIGNAL");
+        crtTestPattern.hidden = false;
+        document.body.classList.add("crt-screen-bright");
+        if (duration) testPatternTimer = window.setTimeout(hideTestPattern, duration);
+      }
+
+      function startWhiteNoiseMode() {
+        if (!document.body.classList.contains("crt-view")) {
+          appendLine("whitenoise nécessite le mode CRT.", "error");
+          return;
+        }
+        if (!soundEnabled) {
+          appendLine("whitenoise nécessite que le son soit activé.", "error");
+          return;
+        }
+        if (!audioEngine.startWhiteNoise()) return;
+        whiteNoiseActive = true;
+        showTestPattern("NO SIGNAL", "APPUYEZ SUR UNE TOUCHE POUR REPRENDRE");
+        startCrtStatic();
+      }
+
+      function stopWhiteNoiseMode() {
+        if (!whiteNoiseActive) return;
+        whiteNoiseActive = false;
+        audioEngine.stopWhiteNoise();
+        hideTestPattern();
+      }
+
       function listDirectory(args) {
         const showHidden = args.some(function (arg) { return arg.indexOf("-") === 0 && arg.indexOf("a") !== -1; });
         const longFormat = args.some(function (arg) { return arg.indexOf("-") === 0 && arg.indexOf("l") !== -1; });
@@ -373,6 +463,10 @@
         appendLine("  " + entry[0] + " — " + entry[1]);
         appendLine("SYNOPSIS", "success");
         appendLine("  " + entry[2]);
+        if (requested === "repeat") {
+          appendLine("HAUTEUR DES TONS", "success");
+          appendLine("  1 = 330 Hz (plus grave), 2 = 392 Hz, 3 = 440 Hz, 4 = 523 Hz (plus aigu).");
+        }
         appendLine("NOTE", "success");
         appendLine("  Les commandes sont simulées dans le terminal Vesper; elles ne lancent aucun programme système.");
       }
@@ -464,18 +558,24 @@
         soundEnabled = enabled;
         soundToggle.setAttribute("aria-pressed", String(enabled));
         soundToggle.textContent = enabled ? "SON : ON" : "SON : OFF";
+        crtSoundButton.setAttribute("aria-pressed", String(enabled));
         soundStatus.textContent = enabled ? "AUDIO ACTIVÉ" : "AUDIO DÉSACTIVÉ";
         if (enabled) {
           if (!audioEngine.start()) {
             soundEnabled = false;
             soundToggle.setAttribute("aria-pressed", "false");
             soundToggle.textContent = "SON : OFF";
+            crtSoundButton.setAttribute("aria-pressed", "false");
             soundStatus.textContent = "AUDIO INDISPONIBLE";
+            stopWhiteNoiseMode();
             return;
           }
-          audioEngine.startAmbient();
+          if (document.body.classList.contains("crt-view")) audioEngine.startAmbient();
+          else audioEngine.stopAmbient();
+          if (whiteNoiseActive) audioEngine.startWhiteNoise();
         } else {
           audioEngine.stopAmbient();
+          audioEngine.stopWhiteNoise();
         }
       }
 
@@ -541,6 +641,7 @@
           ? parseArguments(aliases[typedCommand]).concat(entered)
           : [typedCommand].concat(entered);
         const command = (expanded.shift() || "").toLowerCase();
+        if (command !== "true") consecutiveTrueCount = 0;
         const handler = handlers[command];
         if (handler) handler(expanded);
         else {
@@ -560,7 +661,291 @@
           appendLine("Le programme est illisible : " + node.command, "error");
           return;
         }
+        stopActiveGame();
         runner(args);
+      }
+
+      function createArcadeBoard(label) {
+        const board = document.createElement("pre");
+        board.className = "arcade-board";
+        board.setAttribute("role", "img");
+        board.setAttribute("aria-label", label);
+        appendMarkup(board);
+        return board;
+      }
+
+      function stopActiveGame() {
+        if (activeGame && activeGame.timer) window.clearInterval(activeGame.timer);
+        activeGame = null;
+      }
+
+      function finishArcadeGame(game, message, className) {
+        if (game.timer) window.clearInterval(game.timer);
+        game.timer = null;
+        if (activeGame === game) activeGame = null;
+        appendLine(message, className);
+        input.focus();
+      }
+
+      function startSnakeGame() {
+        const game = {
+          type: "snake",
+          width: 20,
+          height: 12,
+          snake: [{ x: 5, y: 5 }, { x: 4, y: 5 }, { x: 3, y: 5 }],
+          direction: { x: 1, y: 0 },
+          nextDirection: { x: 1, y: 0 },
+          score: 0,
+          paused: false,
+          timer: null,
+          board: createArcadeBoard("Snake, grille de jeu")
+        };
+        activeGame = game;
+        placeSnakeFood(game);
+        drawSnakeGame(game);
+        game.timer = window.setInterval(function () { advanceSnakeGame(game); }, 160);
+        appendLine("SNAKE — flèches ou WASD pour tourner, P pour pause, Échap pour quitter.", "info");
+      }
+
+      function placeSnakeFood(game) {
+        const freeCells = [];
+        for (let y = 0; y < game.height; y++) {
+          for (let x = 0; x < game.width; x++) {
+            if (!game.snake.some(function (part) { return part.x === x && part.y === y; })) {
+              freeCells.push({ x: x, y: y });
+            }
+          }
+        }
+        game.food = freeCells.length ? randomItem(freeCells) : null;
+      }
+
+      function drawSnakeGame(game) {
+        const grid = Array.from({ length: game.height }, function () {
+          return Array(game.width).fill(" ");
+        });
+        if (game.food) grid[game.food.y][game.food.x] = "*";
+        game.snake.forEach(function (part, index) {
+          grid[part.y][part.x] = index === 0 ? "@" : "o";
+        });
+        const border = "+" + "-".repeat(game.width) + "+";
+        const lines = ["SNAKE  SCORE " + game.score + (game.paused ? "  [PAUSE]" : ""), border];
+        grid.forEach(function (row) { lines.push("|" + row.join("") + "|"); });
+        lines.push(border);
+        game.board.textContent = lines.join("\n");
+        game.board.setAttribute("aria-label", "Snake, score " + game.score + (game.paused ? ", en pause" : ""));
+      }
+
+      function advanceSnakeGame(game) {
+        if (activeGame !== game || game.paused) return;
+        game.direction = game.nextDirection;
+        const head = game.snake[0];
+        const nextHead = { x: head.x + game.direction.x, y: head.y + game.direction.y };
+        const eating = game.food && nextHead.x === game.food.x && nextHead.y === game.food.y;
+        const body = eating ? game.snake : game.snake.slice(0, -1);
+        const hitBody = body.some(function (part) { return part.x === nextHead.x && part.y === nextHead.y; });
+        if (nextHead.x < 0 || nextHead.x >= game.width || nextHead.y < 0 || nextHead.y >= game.height || hitBody) {
+          finishArcadeGame(game, randomItem([
+            "Collision. Le serpent va déposer une réclamation auprès du mur.",
+            "Fin de partie. Le serpent accuse le clavier.",
+            "Le serpent s'est arrêté. Il avait un rendez-vous avec le pixel."
+          ]), "info");
+          return;
+        }
+
+        game.snake.unshift(nextHead);
+        if (eating) {
+          game.score++;
+          placeSnakeFood(game);
+          if (!game.food) {
+            finishArcadeGame(game, "Grille nettoyée. Le serpent réclame maintenant un appartement plus grand.", "success");
+            return;
+          }
+        } else game.snake.pop();
+        drawSnakeGame(game);
+      }
+
+      const tetrisShapes = [
+        [[1, 1, 1, 1]],
+        [[1, 1], [1, 1]],
+        [[0, 1, 0], [1, 1, 1]],
+        [[1, 0, 0], [1, 1, 1]],
+        [[0, 0, 1], [1, 1, 1]],
+        [[0, 1, 1], [1, 1, 0]],
+        [[1, 1, 0], [0, 1, 1]]
+      ];
+
+      function startTetrisGame() {
+        const game = {
+          type: "tetris",
+          width: 10,
+          height: 18,
+          grid: Array.from({ length: 18 }, function () { return Array(10).fill(0); }),
+          score: 0,
+          cleared: 0,
+          paused: false,
+          timer: null,
+          board: createArcadeBoard("Tetris, grille de jeu")
+        };
+        activeGame = game;
+        spawnTetrisPiece(game);
+        if (activeGame !== game) return;
+        drawTetrisGame(game);
+        game.timer = window.setInterval(function () { advanceTetrisGame(game); }, 460);
+        appendLine("TETRIS — flèches gauche/droite, bas pour descendre, haut pour tourner, espace pour lâcher, P pause, Échap quitter.", "info");
+      }
+
+      function canPlaceTetrisPiece(game, shape, x, y) {
+        for (let row = 0; row < shape.length; row++) {
+          for (let column = 0; column < shape[row].length; column++) {
+            if (!shape[row][column]) continue;
+            const boardX = x + column;
+            const boardY = y + row;
+            if (boardX < 0 || boardX >= game.width || boardY >= game.height) return false;
+            if (boardY >= 0 && game.grid[boardY][boardX]) return false;
+          }
+        }
+        return true;
+      }
+
+      function spawnTetrisPiece(game) {
+        const shape = randomItem(tetrisShapes).map(function (row) { return row.slice(); });
+        const piece = { shape: shape, x: Math.floor((game.width - shape[0].length) / 2), y: 0 };
+        if (!canPlaceTetrisPiece(game, piece.shape, piece.x, piece.y)) {
+          finishArcadeGame(game, "Plus de place. Les blocs ont officiellement gagné l'entretien d'embauche.", "info");
+          return;
+        }
+        game.piece = piece;
+      }
+
+      function drawTetrisGame(game) {
+        const visibleGrid = game.grid.map(function (row) { return row.slice(); });
+        if (game.piece) {
+          game.piece.shape.forEach(function (row, rowIndex) {
+            row.forEach(function (cell, columnIndex) {
+              const x = game.piece.x + columnIndex;
+              const y = game.piece.y + rowIndex;
+              if (cell && y >= 0 && y < game.height && x >= 0 && x < game.width) visibleGrid[y][x] = 1;
+            });
+          });
+        }
+        const lines = ["TETRIS  SCORE " + game.score + "  LIGNES " + game.cleared + (game.paused ? "  [PAUSE]" : "")];
+        lines.push("+" + "--".repeat(game.width) + "+");
+        visibleGrid.forEach(function (row) {
+          lines.push("|" + row.map(function (cell) { return cell ? "[]" : "  "; }).join("") + "|");
+        });
+        lines.push("+" + "--".repeat(game.width) + "+");
+        game.board.textContent = lines.join("\n");
+        game.board.setAttribute("aria-label", "Tetris, score " + game.score + ", lignes " + game.cleared + (game.paused ? ", en pause" : ""));
+      }
+
+      function rotateTetrisPiece(shape) {
+        return shape[0].map(function (_, columnIndex) {
+          return shape.map(function (row) { return row[columnIndex]; }).reverse();
+        });
+      }
+
+      function lockTetrisPiece(game) {
+        game.piece.shape.forEach(function (row, rowIndex) {
+          row.forEach(function (cell, columnIndex) {
+            if (cell) game.grid[game.piece.y + rowIndex][game.piece.x + columnIndex] = 1;
+          });
+        });
+        let removed = 0;
+        for (let row = game.height - 1; row >= 0;) {
+          if (game.grid[row].every(Boolean)) {
+            game.grid.splice(row, 1);
+            game.grid.unshift(Array(game.width).fill(0));
+            removed++;
+          } else row--;
+        }
+        game.cleared += removed;
+        game.score += removed * 100;
+        spawnTetrisPiece(game);
+        if (activeGame === game) drawTetrisGame(game);
+      }
+
+      function advanceTetrisGame(game) {
+        if (activeGame !== game || game.paused) return;
+        if (canPlaceTetrisPiece(game, game.piece.shape, game.piece.x, game.piece.y + 1)) {
+          game.piece.y++;
+          drawTetrisGame(game);
+        } else lockTetrisPiece(game);
+      }
+
+      function moveTetrisPiece(game, dx, dy) {
+        if (canPlaceTetrisPiece(game, game.piece.shape, game.piece.x + dx, game.piece.y + dy)) {
+          game.piece.x += dx;
+          game.piece.y += dy;
+          drawTetrisGame(game);
+          return true;
+        }
+        return false;
+      }
+
+      function handleArcadeKey(event) {
+        if (!activeGame || (activeGame.type !== "snake" && activeGame.type !== "tetris")) return false;
+        const game = activeGame;
+        const key = event.key.toLowerCase();
+        if (event.key === "Escape") {
+          event.preventDefault();
+          finishArcadeGame(game, "Partie quittée. Les pixels vous souhaitent bonne continuation.", "info");
+          return true;
+        }
+        if (key === "p") {
+          event.preventDefault();
+          game.paused = !game.paused;
+          if (game.type === "snake") drawSnakeGame(game);
+          else drawTetrisGame(game);
+          return true;
+        }
+
+        if (game.paused) {
+          if (["arrowleft", "arrowright", "arrowdown", "arrowup", " ", "w", "a", "s", "d"].indexOf(key) !== -1) {
+            event.preventDefault();
+            return true;
+          }
+          return false;
+        }
+
+        if (game.type === "snake") {
+          const directions = {
+            arrowup: { x: 0, y: -1 }, w: { x: 0, y: -1 },
+            arrowdown: { x: 0, y: 1 }, s: { x: 0, y: 1 },
+            arrowleft: { x: -1, y: 0 }, a: { x: -1, y: 0 },
+            arrowright: { x: 1, y: 0 }, d: { x: 1, y: 0 }
+          };
+          const direction = directions[key];
+          if (!direction) return false;
+          event.preventDefault();
+          const current = game.direction;
+          if (direction.x !== -current.x || direction.y !== -current.y) game.nextDirection = direction;
+          return true;
+        }
+
+        if (event.key === "ArrowLeft") moveTetrisPiece(game, -1, 0);
+        else if (event.key === "ArrowRight") moveTetrisPiece(game, 1, 0);
+        else if (event.key === "ArrowDown") {
+          if (!moveTetrisPiece(game, 0, 1)) lockTetrisPiece(game);
+        } else if (event.key === "ArrowUp") {
+          const rotated = rotateTetrisPiece(game.piece.shape);
+          const offsets = [0, -1, 1, -2, 2];
+          const offset = offsets.filter(function (value) {
+            return canPlaceTetrisPiece(game, rotated, game.piece.x + value, game.piece.y);
+          })[0];
+          if (offset !== undefined) {
+            game.piece.shape = rotated;
+            game.piece.x += offset;
+            drawTetrisGame(game);
+          }
+        } else if (event.code === "Space") {
+          while (canPlaceTetrisPiece(game, game.piece.shape, game.piece.x, game.piece.y + 1)) {
+            game.piece.y++;
+          }
+          drawTetrisGame(game);
+          lockTetrisPiece(game);
+        } else return false;
+        event.preventDefault();
+        return true;
       }
 
       const handlers = {
@@ -942,7 +1327,14 @@
             "Silence. Puis un petit clic. Le terminal prétend que c'était le clavier."
           ]), "info");
         },
-        true: function () {},
+        true: function () {
+          consecutiveTrueCount++;
+          if (consecutiveTrueCount >= 5) {
+            consecutiveTrueCount = 0;
+            showTestPattern("PLEASE STAND BY", "", 4200);
+          }
+        },
+        whitenoise: function () { startWhiteNoiseMode(); },
         false: function () { appendLine("code de sortie : 1", "info"); },
         reboot: function () { reboot(); },
         exit: function () { powerOff(); }
@@ -979,20 +1371,10 @@
           ]), "info");
         },
         snake: function () {
-          appendLines(["+----------+", "|  @~~~    |", "|      *   |", "|   o      |", "+----------+"]);
-          appendLine(randomItem([
-            "La démo est terminée. Le serpent a gardé le dernier pixel.",
-            "Le serpent a mangé un pixel. Il regrette, c'était le curseur.",
-            "Partie finie. Le serpent réclame un clavier plus long."
-          ]), "info");
+          startSnakeGame();
         },
         tetris: function () {
-          appendLines(["+----------+", "|    []    |", "|    [][]  |", "|      []  |", "|  [][]    |", "+----------+"]);
-          appendLine(randomItem([
-            "Partie simulée. Aucun bloc n'a été blessé.",
-            "Une ligne a disparu. Le terminal nie toute implication.",
-            "Les blocs sont rangés. Pour une fois, les dossiers aussi."
-          ]));
+          startTetrisGame();
         },
         hotcold: function () {
           activeGame = { type: "hotcold", target: Math.floor(Math.random() * 50) + 1, attempts: 0 };
@@ -1023,7 +1405,15 @@
 
       function resetSession() {
         virtualDisk = createVirtualDisk();
-        activeGame = null;
+        stopActiveGame();
+        stopWhiteNoiseMode();
+        hideTestPattern();
+        consecutiveTrueCount = 0;
+        input.disabled = false;
+        soundToggle.disabled = false;
+        crtToggle.disabled = false;
+        crtExitButton.disabled = false;
+        crtSoundButton.disabled = false;
         history.length = 0;
         directoryStack.length = 0;
         historyIndex = 0;
@@ -1047,6 +1437,7 @@
 
       function playBootSequence() {
         setSound(true);
+        if (soundEnabled) audioEngine.playBootSound();
         const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 70 : 340;
         let index = 0;
 
@@ -1092,19 +1483,41 @@
       }
 
       function powerOff() {
-        resetSession();
-        input.blur();
-        workstation.classList.remove("is-live");
-        workstation.setAttribute("aria-hidden", "true");
-        bootScreen.hidden = false;
-        bootScreen.classList.remove("booting");
-        bootButton.disabled = false;
-        bootLog.replaceChildren();
-        bootScreen.classList.add("is-dismissed");
-        window.requestAnimationFrame(function () {
-          bootScreen.classList.remove("is-dismissed");
-          bootButton.focus();
-        });
+        if (poweringOff) return;
+        poweringOff = true;
+        const crtWasActive = consoleFrame.classList.contains("crt-mode");
+        stopWhiteNoiseMode();
+        hideTestPattern();
+        input.disabled = true;
+        soundToggle.disabled = true;
+        crtToggle.disabled = true;
+        crtExitButton.disabled = true;
+        crtSoundButton.disabled = true;
+        audioEngine.stopAmbient();
+        if (crtWasActive) crtShutdownEffect.hidden = false;
+        consoleFrame.classList.add("screen-shutdown");
+
+        const finishPowerOff = function () {
+          consoleFrame.classList.remove("screen-shutdown");
+          crtShutdownEffect.hidden = true;
+          resetSession();
+          poweringOff = false;
+          input.blur();
+          workstation.classList.remove("is-live");
+          workstation.setAttribute("aria-hidden", "true");
+          bootScreen.hidden = false;
+          bootScreen.classList.remove("booting");
+          bootButton.disabled = false;
+          bootLog.replaceChildren();
+          bootScreen.classList.add("is-dismissed");
+          window.requestAnimationFrame(function () {
+            bootScreen.classList.remove("is-dismissed");
+            bootButton.focus();
+          });
+        };
+        const shutdownDelay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : crtWasActive ? 320 : 560;
+        if (shutdownDelay) window.setTimeout(finishPowerOff, shutdownDelay);
+        else finishPowerOff();
       }
 
       function startBootSequence() {
@@ -1128,7 +1541,25 @@
         if (workstation.classList.contains("is-live")) input.focus();
       });
 
+      document.addEventListener("keydown", function (event) {
+        if (!whiteNoiseActive) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        stopWhiteNoiseMode();
+        if (event.key === "Tab" && soundEnabled) audioEngine.playKeySound(event.key);
+        updateCommandMirror();
+        input.focus();
+      }, true);
+
       input.addEventListener("keydown", function (event) {
+        if (handleArcadeKey(event)) {
+          if (soundEnabled && (event.key.length === 1 || event.key === "Backspace" || event.key === "Enter" || event.key === "Tab")) {
+            audioEngine.playKeySound(event.key);
+          }
+          updateCommandMirror();
+          return;
+        }
+
         let refreshMirror = false;
         if (event.key === "ArrowUp") {
           event.preventDefault();
@@ -1148,7 +1579,7 @@
           if (event.key !== "Tab") input.setSelectionRange(input.value.length, input.value.length);
           updateCommandMirror();
         }
-        if (soundEnabled && (event.key.length === 1 || event.key === "Backspace" || event.key === "Enter")) {
+        if (soundEnabled && (event.key.length === 1 || event.key === "Backspace" || event.key === "Enter" || event.key === "Tab")) {
           audioEngine.playKeySound(event.key);
         }
       });
@@ -1180,20 +1611,34 @@
       });
 
       soundToggle.addEventListener("click", function () {
-        const enabled = !soundEnabled;
-        setSound(enabled);
-        if (enabled) audioEngine.playKeySound("Enter");
+        toggleSound();
         input.focus();
       });
 
-      crtToggle.addEventListener("click", function () {
-        const enabled = crtToggle.getAttribute("aria-pressed") !== "true";
-        const keepBottom = terminalWasAtBottom;
+      function toggleSound() {
+        const enabled = !soundEnabled;
+        setSound(enabled);
+        if (enabled) audioEngine.playKeySound("Enter");
+      }
+
+      crtExitButton.addEventListener("click", powerOff);
+      crtSoundButton.addEventListener("click", function () {
+        toggleSound();
+        crtSoundButton.focus();
+      });
+
+      function applyCrtMode(enabled, keepBottom) {
+        if (!enabled) {
+          stopWhiteNoiseMode();
+          hideTestPattern();
+        }
         consoleFrame.classList.toggle("crt-mode", enabled);
         workstation.classList.toggle("crt-view", enabled);
         document.body.classList.toggle("crt-view", enabled);
         crtToggle.setAttribute("aria-pressed", String(enabled));
         crtToggle.textContent = enabled ? "CRT : ON" : "CRT : OFF";
+        if (enabled && soundEnabled) audioEngine.startAmbient();
+        else audioEngine.stopAmbient();
         if (enabled) {
           updateCommandMirror();
         } else {
@@ -1202,8 +1647,63 @@
         window.requestAnimationFrame(function () {
           if (keepBottom) scrollToBottom();
         });
-        input.focus();
-      });
+      }
+
+      async function transitionCrtMode() {
+        if (crtTransitioning || poweringOff) return;
+        const enabled = crtToggle.getAttribute("aria-pressed") !== "true";
+        const keepBottom = terminalWasAtBottom;
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+            typeof workstation.animate !== "function") {
+          applyCrtMode(enabled, keepBottom);
+          input.focus();
+          return;
+        }
+
+        crtTransitioning = true;
+        crtToggle.disabled = true;
+        crtExitButton.disabled = true;
+        let outgoing;
+        let incoming;
+        try {
+          const travel = Math.min(window.innerWidth * .56, 880);
+          const exitDirection = enabled ? -1 : 1;
+          const enterDirection = -exitDirection;
+          outgoing = workstation.animate([
+            { opacity: 1, transform: "translate3d(0, 0, 0) rotateY(0) scale(1)", filter: "blur(0)" },
+            {
+              opacity: .06,
+              transform: "translate3d(" + exitDirection * travel + "px, 0, 0) rotateY(" + exitDirection * 8 + "deg) scale(.94)",
+              filter: "blur(2px)"
+            }
+          ], { duration: 340, easing: "cubic-bezier(.55, 0, .8, .25)", fill: "forwards" });
+          await outgoing.finished;
+          if (poweringOff || !workstation.classList.contains("is-live")) return;
+
+          applyCrtMode(enabled, keepBottom);
+          outgoing.cancel();
+          incoming = workstation.animate([
+            {
+              opacity: .06,
+              transform: "translate3d(" + enterDirection * travel + "px, 0, 0) rotateY(" + enterDirection * 8 + "deg) scale(.94)",
+              filter: "blur(3px)"
+            },
+            { opacity: 1, transform: "translate3d(0, 0, 0) rotateY(0) scale(1)", filter: "blur(0)" }
+          ], { duration: 760, easing: "cubic-bezier(.16, .76, .25, 1)", fill: "forwards" });
+          await incoming.finished;
+        } finally {
+          if (outgoing) outgoing.cancel();
+          if (incoming) incoming.cancel();
+          crtTransitioning = false;
+          if (!poweringOff) {
+            crtToggle.disabled = false;
+            crtExitButton.disabled = false;
+          }
+          if (workstation.classList.contains("is-live")) input.focus();
+        }
+      }
+
+      crtToggle.addEventListener("click", transitionCrtMode);
 
       function updateClock() {
         clock.textContent = new Date().toLocaleTimeString("fr-FR", { hour12: false });

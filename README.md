@@ -6,17 +6,18 @@ Vesper est une console rétro autonome qui simule un terminal et son système de
 
 Ouvrez `index.html` dans un navigateur moderne, puis cliquez sur le bouton d'alimentation. Une courte séquence BIOS s'affiche avant l'ouverture du terminal. Au démarrage, le terminal indique où trouver l'aide et les jeux.
 
-Le son commence après le clic d'alimentation, car les navigateurs demandent une interaction avant d'autoriser l'audio. Si nécessaire, vérifiez aussi le volume de l'onglet et de l'ordinateur.
+Un bref son électronique et un souffle de ventilateur qui s'atténue accompagnent le démarrage. Le son commence après le clic d'alimentation, car les navigateurs demandent une interaction avant d'autoriser l'audio. Si nécessaire, vérifiez aussi le volume de l'onglet et de l'ordinateur.
 
 ## Interface
 
 | Élément | Fonction |
 | --- | --- |
-| `SON : ON/OFF` | Active ou coupe le léger bourdonnement de fond, les clics de frappe et les sons des jeux. |
-| `CRT : ON/OFF` | Passe de la console classique à la façade de moniteur cathodique : verre bombé, phosphore vert, reflets, vignettage, balayage et commandes décoratives. Le boîtier s'adapte à la fenêtre et n'a pas de pied. |
+| `SON : ON/OFF` | Active ou coupe les clics de frappe et les sons des jeux. Le bourdonnement grave ne joue qu'en mode CRT. |
+| `CRT : ON/OFF` | Déplace latéralement la vue classique hors champ, puis fait entrer le moniteur CRT dans le cadre. Le mode CRT ajoute le verre bombé, le phosphore vert, les reflets, le vignettage et le balayage. La lumière projetée au sol scintille discrètement et s'intensifie avec les mires lumineuses. À l'extinction, l'image se réduit en ligne lumineuse puis en point. |
+| Boutons en bas du moniteur CRT | Le bouton gauche quitte la session et éteint la machine; celui de droite active ou coupe le son. |
 | `EFFACER` | Efface le texte affiché, sans supprimer les fichiers virtuels ni l'historique. |
 | Zone du terminal | Saisissez les commandes ici. Le défilement se fait dans le terminal, pas sur la page. |
-| `exit` | Efface la session et éteint la machine. Le bouton d'alimentation réapparaît. |
+| `exit` | Affiche l'extinction du tube, efface la session et éteint la machine. Le bouton d'alimentation réapparaît. |
 | `reboot` | Efface la session et relance la séquence de démarrage. |
 
 Le mode CRT conserve une taille de texte fixe. Les boutons `SON` et `CRT` sont réinitialisés lors d'un arrêt ou d'un redémarrage; le son se réactive ensuite au démarrage.
@@ -28,7 +29,7 @@ Saisissez une commande puis appuyez sur Entrée. Les arguments contenant des esp
 Raccourcis clavier :
 
 - Flèche haut / bas : parcourir l'historique des commandes.
-- Tab : complète une commande, une option ou un chemin virtuel selon le contexte. Cela fonctionne notamment avec `cd`, `pushd`, `ls`, `tree`, `cat`, `grep`, `rm` et les autres commandes de fichiers. Les noms de programmes `.run` du dossier courant peuvent aussi être complétés.
+- Tab : complète une commande, une option ou un chemin virtuel selon le contexte, avec un clic de touche si le son est activé. Cela fonctionne notamment avec `cd`, `pushd`, `ls`, `tree`, `cat`, `grep`, `rm` et les autres commandes de fichiers. Les noms de programmes `.run` du dossier courant peuvent aussi être complétés.
 - Si plusieurs choix correspondent, Tab affiche la liste dans le terminal; si possible, la partie commune est complétée. Une complétion unique ajoute `/` après un dossier et une espace après un fichier ou une commande.
 - `?` : raccourci de `help`.
 - `cls` : raccourci de `clear`.
@@ -124,12 +125,13 @@ Le terminal ne fournit pas d'éditeur de texte ni de redirection vers un fichier
 | `weather` | Donne une météo imaginaire du sous-sol. |
 | `diagnostics` | Lance un autotest humoristique de la mémoire, du phosphore, du ventilateur, du réseau et du café. |
 | `crt` | Affiche l'état du mode CRT et du son. |
+| `whitenoise` | En mode CRT avec le son activé, affiche des grains noirs et blancs régénérés aléatoirement sur l'écran et joue du bruit blanc jusqu'à la prochaine touche. |
 | `fortune` | Tire une maxime aléatoire de la machine. |
 | `coffee` | Affiche un café ASCII. |
 | `cowsay TEXTE` | Fait afficher un message par une vache ASCII. Exemple : `cowsay "bonjour Vesper"`. |
 | `matrix` | Affiche un court flux de caractères mystérieux. |
 | `sudo COMMANDE` | Simule une demande de privilèges; l'accès normal est refusé. |
-| `true` | Renvoie un succès silencieux. |
+| `true` | Renvoie un succès silencieux; cinq appels consécutifs affichent une mire pendant quelques secondes. |
 | `false` | Affiche un code de sortie simulé égal à 1. |
 
 Les réponses de `matrix`, `weather`, `diagnostics`, `coffee`, `ping`, `knock` et des mini-jeux changent aléatoirement. `matrix` affiche un flux de caractères suivi d'une réplique aléatoire; les autres commandes ont aussi des commentaires contextuels. Quelques secrets ne sont pas listés par `help` : essayez `knock` et `sudo make me a sandwich`. `fortune` a plusieurs maximes en réserve.
@@ -197,14 +199,27 @@ repeat
 repeat 1 4 2 3
 ```
 
-Écoutez les quatre tons, puis répétez leurs numéros de 1 à 4 avec `repeat`. `repeat` sans argument rejoue la séquence. Vous avez trois essais. Si le son est coupé, la séquence s'affiche pour permettre de jouer en mode silencieux.
+Écoutez les quatre tons, puis répétez leurs numéros avec `repeat`. Ils sont classés du plus grave au plus aigu : `1` = 330 Hz, `2` = 392 Hz, `3` = 440 Hz et `4` = 523 Hz. `repeat` sans argument rejoue la séquence. Vous avez trois essais. Si le son est coupé, la séquence s'affiche pour permettre de jouer en mode silencieux.
 
-### Autres jeux
+#### Snake
 
-- `snake.run` et `tetris.run`, dans `~/games/arcade`, affichent de courtes démonstrations en ASCII.
-- `maze.run` et `orbit.run`, dans `~/games/simulations`, affichent des mini-simulations textuelles.
+```text
+cd ~/games/arcade
+snake.run
+```
 
-Ces quatre jeux sont des démonstrations statiques; seuls la fréquence, le déchiffrement et la mémoire sonore sont interactifs.
+Déplacez le serpent avec les flèches ou `W`, `A`, `S`, `D`, mangez les `*` et évitez les murs ainsi que votre propre queue. Chaque cible augmente le score. `P` met le jeu en pause et `Échap` quitte.
+
+#### Tetris
+
+```text
+cd ~/games/arcade
+tetris.run
+```
+
+Les pièces tombent automatiquement. Utilisez les flèches gauche/droite pour les déplacer, bas pour accélérer leur descente, haut pour les tourner et Espace pour les lâcher. `P` met en pause et `Échap` quitte. Les lignes complètes rapportent des points.
+
+`maze.run` et `orbit.run`, dans `~/games/simulations`, restent des mini-simulations textuelles.
 
 ## Données et limites
 
@@ -215,6 +230,7 @@ Toutes les commandes, les fichiers et les jeux sont simulés dans la page. Ils n
 ## Fichiers du projet
 
 - `index.html` : point d'entrée de la page, du bouton d'alimentation et du terminal.
+- `assets/favicon.svg` : icône vectorielle affichée par le navigateur.
 - `css/styles.css` : styles de la console, du boîtier CRT et des mises en page adaptatives.
 - `js/app.js` : logique du terminal, commandes, autocomplétion, jeux et cycle d'alimentation.
 - `js/data.js` : catalogue des commandes et création du disque virtuel.
@@ -227,6 +243,8 @@ Arborescence :
 Web-Console/
 |-- index.html
 |-- README.md
+|-- assets/
+|   `-- favicon.svg
 |-- css/
 |   `-- styles.css
 `-- js/

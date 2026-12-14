@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#050906">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <title>Console rétro — terminal système</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -52,18 +53,26 @@
           </form>
         </div>
       </section>
+      <div class="crt-test-pattern" id="crt-test-pattern" hidden role="status" aria-live="assertive">
+        <div class="crt-test-bars" aria-hidden="true">
+          <canvas class="crt-static-canvas" id="crt-static-canvas"></canvas>
+        </div>
+        <span id="crt-test-title">PLEASE STAND BY</span>
+        <small id="crt-test-hint"></small>
+      </div>
+      <div class="crt-shutdown-effect" id="crt-shutdown-effect" hidden aria-hidden="true"></div>
 
       <footer class="statusbar">
         <div class="status-left"><span><i class="status-dot" aria-hidden="true"></i>EN LIGNE</span><span class="divider">|</span><span id="cwd-status">~/</span></div>
         <div class="status-right"><span class="build">BUILD 04.27.91</span><span class="divider">|</span><span id="sound-status">AUDIO DÉSACTIVÉ</span></div>
       </footer>
-      <div class="crt-controls" aria-hidden="true">
-        <span class="crt-speaker"></span>
-        <span class="crt-badge">VESPER <span>/</span> 14" VGA</span>
+      <div class="crt-controls">
+        <span class="crt-speaker" aria-hidden="true"></span>
+        <span class="crt-badge" aria-hidden="true">VESPER <span>/</span> 14" VGA</span>
         <span class="crt-hardware">
-          <i class="crt-led"></i>
-          <i class="crt-knob"></i>
-          <i class="crt-knob"></i>
+          <i class="crt-led" aria-hidden="true"></i>
+          <button class="crt-knob" id="crt-exit-button" type="button" aria-label="Quitter et éteindre le terminal" title="Quitter et éteindre le terminal"></button>
+          <button class="crt-knob" id="crt-sound-button" type="button" aria-label="Basculer le son" aria-pressed="false" title="Couper ou rétablir le son"></button>
         </span>
       </div>
     </main>

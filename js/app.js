@@ -1,6 +1,7 @@
 (function () {
       "use strict";
 
+      const { aliases, bootMessages, commandCatalog, commandNames, createVirtualDisk, pathCompletionCommands } = window.VesperData;
       const terminal = document.getElementById("terminal");
       const output = document.getElementById("output");
       const form = document.getElementById("command-form");
@@ -17,127 +18,29 @@
       const bootLog = document.getElementById("boot-log");
       const soundStatus = document.getElementById("sound-status");
       const clock = document.getElementById("clock");
-      const bootMessages = [
-        "VESPER BIOS 4.27 .............. OK",
-        "Mémoire virtuelle ............. 32K",
-        "Initialisation du phosphore ... OK",
-        "Montage des volumes ........... OK",
-        "Terminal prêt. Bienvenue, guest."
-      ];
-
-      function file(content) {
-        return { type: "file", content: content, modified: new Date() };
-      }
-
-      function directory(children) {
-        return { type: "directory", children: children };
-      }
-
-      function program(command, description) {
-        return { type: "program", command: command, description: description };
-      }
-
-      function createVirtualDisk() {
-        return directory({
-          "readme.txt": file("VESPER\nA machine for quiet nights.\nTapez « help » pour explorer le système."),
-          ".signal": file("... --- ...\nUn signal faible vient de quelque part sous le plancher."),
-          docs: directory({
-            "manual.txt": file("MANUEL DU TERMINAL\n\nLe système accepte des commandes locales simulées.\nUtilisez help pour la liste complète.\nUtilisez man NOM pour consulter une commande."),
-            "commands.txt": file("Navigation : ls, cd, pwd, tree, find\nLecture : cat, less, head, tail, grep, wc, stat\nFichiers virtuels : touch, mkdir, rm, rmdir\nJeux : hotcold.run puis guess NOMBRE; cipher.run puis answer MOT; echoes.run puis repeat"),
-            "logbook.txt": file("03:14 — Le ventilateur ralentit.\n03:15 — Aucun signal détecté.\n03:16 — Quelqu'un a laissé du café près du clavier.")
-          }),
-          games: directory({
-            "readme.txt": file("Les jeux sont des programmes virtuels.\nEntrez dans un dossier avec cd, puis lancez le fichier par son nom.\n\nArcade : snake.run, tetris.run, hotcold.run, cipher.run\nJeu de fréquence : guess NOMBRE\nDéchiffrement : answer MOT\nMémoire sonore : cd ~/games/audio puis echoes.run; répétez avec repeat."),
-            arcade: directory({
-              "snake.run": program("snake", "Un serpent, quelques pixels et une mauvaise idée."),
-              "tetris.run": program("tetris", "Des blocs tombent depuis un ciel très carré."),
-              "hotcold.run": program("hotcold", "Retrouvez la fréquence cachée entre 1 et 50."),
-              "cipher.run": program("cipher", "Déchiffrez un mot avant que la mémoire ne s'efface.")
-            }),
-            audio: directory({
-              "echoes.run": program("echoes", "Un jeu de mémoire sonore avec mode silencieux.")
-            }),
-            simulations: directory({
-              "maze.run": program("maze", "Un labyrinthe qui change quand vous ne le regardez pas."),
-              "orbit.run": program("orbit", "Une minuscule simulation orbitale.")
-            })
-          }),
-          system: directory({
-            "about.txt": file("VESPER / TTY-01\nTerminal personnel, génération inconnue.\nAucun réseau requis. Aucun réseau disponible."),
-            "config.ini": file("display=phosphor-green\nscanlines=true\nsound=on-after-power\nmood=late-night"),
-            "motd.txt": file("La machine tourne. C'est déjà quelque chose.")
-          })
-        });
-      }
-
       let virtualDisk = createVirtualDisk();
 
-      const commandCatalog = [
-        ["help", "affiche les commandes disponibles", "help [commande]"],
-        ["man", "ouvre le manuel d'une commande", "man COMMANDE"],
-        ["ls", "liste les fichiers et dossiers", "ls [-la] [CHEMIN]"],
-        ["cd", "change de dossier", "cd [CHEMIN]"],
-        ["pwd", "affiche le chemin courant", "pwd [-P]"],
-        ["tree", "dessine l'arborescence", "tree [-a] [CHEMIN]"],
-        ["find", "recherche un nom dans l'arborescence", "find [CHEMIN] -name MOTIF"],
-        ["cat", "affiche un ou plusieurs fichiers", "cat FICHIER..."],
-        ["less", "consulte un fichier dans le terminal", "less FICHIER"],
-        ["head", "affiche le début d'un fichier", "head [-n N] FICHIER"],
-        ["tail", "affiche la fin d'un fichier", "tail [-n N] FICHIER"],
-        ["grep", "recherche un texte dans un fichier", "grep [-in] TEXTE FICHIER"],
-        ["wc", "compte lignes, mots et caractères", "wc FICHIER..."],
-        ["stat", "affiche les détails d'un fichier", "stat CHEMIN"],
-        ["touch", "crée un fichier virtuel vide", "touch FICHIER"],
-        ["mkdir", "crée un dossier virtuel", "mkdir [-p] DOSSIER"],
-        ["rm", "supprime un élément virtuel", "rm [-r] CHEMIN"],
-        ["rmdir", "supprime un dossier vide", "rmdir DOSSIER"],
-        ["echo", "affiche un texte", "echo [-n] TEXTE"],
-        ["printf", "affiche un texte formaté simplement", "printf TEXTE"],
-        ["history", "affiche ou efface l'historique", "history [-c]"],
-        ["clear", "efface la sortie du terminal", "clear"],
-        ["whoami", "affiche l'utilisateur courant", "whoami"],
-        ["id", "affiche l'identité de session", "id"],
-        ["hostname", "affiche le nom de la machine", "hostname"],
-        ["uname", "affiche les informations système", "uname [-a]"],
-        ["date", "affiche la date locale", "date [--iso]"],
-        ["cal", "affiche le calendrier du mois", "cal [MOIS] [ANNÉE]"],
-        ["uptime", "affiche la durée de la session", "uptime"],
-        ["env", "affiche l'environnement virtuel", "env"],
-        ["alias", "affiche les raccourcis", "alias"],
-        ["pushd", "mémorise le dossier et se déplace", "pushd DOSSIER"],
-        ["popd", "revient au dossier mémorisé", "popd"],
-        ["which", "localise une commande intégrée", "which COMMANDE"],
-        ["ping", "simule un test de boucle locale", "ping HÔTE"],
-        ["weather", "interroge la météo imaginaire du sous-sol", "weather"],
-        ["guess", "propose un nombre au jeu fréquence", "guess NOMBRE"],
-        ["answer", "propose un mot au jeu de chiffrement", "answer MOT"],
-        ["repeat", "réécoute ou répète la séquence sonore", "repeat [1 2 3 4]"],
-        ["diagnostics", "lance l'autotest de la machine", "diagnostics"],
-        ["crt", "affiche l'état visuel et sonore", "crt"],
-        ["fortune", "tire une maxime de la machine", "fortune"],
-        ["coffee", "prépare un café ASCII", "coffee"],
-        ["cowsay", "fait parler une vache de pixels", "cowsay TEXTE"],
-        ["matrix", "déclenche une pluie de caractères", "matrix"],
-        ["sudo", "demande des privilèges administrateur", "sudo COMMANDE"],
-        ["true", "renvoie un succès silencieux", "true"],
-        ["false", "renvoie un échec simulé", "false"],
-        ["reboot", "redémarre la session virtuelle", "reboot"],
-        ["exit", "termine la démo de session", "exit"]
-      ];
-      const commandNames = commandCatalog.map(function (entry) { return entry[0]; });
-      const aliases = { "?": "help", cls: "clear", ll: "ls -la", "..": "cd .." };
-      const pathCompletionCommands = ["cd", "pushd", "ls", "tree", "find", "cat", "less", "head", "tail", "grep", "wc", "stat", "touch", "mkdir", "rm", "rmdir"];
       const history = [];
       const directoryStack = [];
       let historyIndex = 0;
       let currentPath = [];
       let previousPath = [];
       let bootTime = Date.now();
-      let audioContext = null;
       let soundEnabled = false;
-      let ambientNodes = null;
       let activeGame = null;
       let terminalWasAtBottom = true;
+      const audioEngine = window.VesperAudio.create(
+        function () { appendLine("Audio indisponible dans ce navigateur.", "error"); },
+        function (error) {
+          if (!soundEnabled) return;
+          soundEnabled = false;
+          soundToggle.setAttribute("aria-pressed", "false");
+          soundToggle.textContent = "SON : OFF";
+          soundStatus.textContent = "AUDIO BLOQUÉ";
+          audioEngine.stopAmbient();
+          appendLine("Le navigateur a bloqué l'audio : " + error.message, "error");
+        }
+      );
 
       function currentPrompt() {
         return "guest@vesper:" + formatPath(currentPath) + "$ ";
@@ -186,6 +89,10 @@
         return Object.keys(node.children)
           .filter(function (name) { return showHidden || name.charAt(0) !== "."; })
           .sort(function (a, b) { return a.localeCompare(b); });
+      }
+
+      function randomItem(items) {
+        return items[Math.floor(Math.random() * items.length)];
       }
 
       function getTokenStart(value, cursor) {
@@ -351,6 +258,18 @@
         return line;
       }
 
+      function appendLines(lines, className) {
+        const fragment = document.createDocumentFragment();
+        lines.forEach(function (text) {
+          const line = document.createElement("div");
+          line.className = "output-line" + (className ? " " + className : "");
+          line.textContent = text;
+          fragment.appendChild(line);
+        });
+        output.appendChild(fragment);
+        scrollToBottom();
+      }
+
       function appendMarkup(element) {
         output.appendChild(element);
         scrollToBottom();
@@ -399,12 +318,13 @@
         }
         const names = sortedNames(node, showHidden);
         if (longFormat) {
-          appendLine("TYPE       NOM", "info");
+          const lines = ["TYPE       NOM"];
           names.forEach(function (name) {
             const child = node.children[name];
             const type = child.type === "directory" ? "drwxr-xr-x" : child.type === "program" ? "-r-xr-xr-x" : "-rw-r--r--";
-            appendLine(type + "  " + name + (child.type === "directory" ? "/" : ""));
+            lines.push(type + "  " + name + (child.type === "directory" ? "/" : ""));
           });
+          appendLines(lines, "info");
           return;
         }
         const grid = document.createElement("div");
@@ -480,9 +400,9 @@
           const content = readFile(path, name);
           if (content === null) return;
           if (options && options.numberLines) {
-            content.split("\n").forEach(function (line, index) {
-              appendLine(String(index + 1).padStart(3, " ") + "  " + line);
-            });
+            appendLines(content.split("\n").map(function (line, index) {
+              return String(index + 1).padStart(3, " ") + "  " + line;
+            }));
           } else appendLine(content);
         });
       }
@@ -546,149 +466,17 @@
         soundToggle.textContent = enabled ? "SON : ON" : "SON : OFF";
         soundStatus.textContent = enabled ? "AUDIO ACTIVÉ" : "AUDIO DÉSACTIVÉ";
         if (enabled) {
-          if (!startAudio()) {
+          if (!audioEngine.start()) {
             soundEnabled = false;
             soundToggle.setAttribute("aria-pressed", "false");
             soundToggle.textContent = "SON : OFF";
             soundStatus.textContent = "AUDIO INDISPONIBLE";
             return;
           }
-          startAmbient();
+          audioEngine.startAmbient();
         } else {
-          stopAmbient();
+          audioEngine.stopAmbient();
         }
-      }
-
-      function startAudio() {
-        if (!audioContext) {
-          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-          if (!AudioContextClass) {
-            appendLine("Audio indisponible dans ce navigateur.", "error");
-            return false;
-          }
-          audioContext = new AudioContextClass();
-        }
-        if (audioContext.state === "suspended") {
-          audioContext.resume().catch(function (error) {
-            if (!soundEnabled) return;
-            soundEnabled = false;
-            soundToggle.setAttribute("aria-pressed", "false");
-            soundToggle.textContent = "SON : OFF";
-            soundStatus.textContent = "AUDIO BLOQUÉ";
-            stopAmbient();
-            appendLine("Le navigateur a bloqué l'audio : " + error.message, "error");
-          });
-        }
-        return true;
-      }
-
-      function playKeySound(key) {
-        if (!soundEnabled || !startAudio()) return;
-        const now = audioContext.currentTime;
-        const duration = key === "Enter" ? 0.055 : 0.024;
-        const buffer = audioContext.createBuffer(1, Math.ceil(audioContext.sampleRate * duration), audioContext.sampleRate);
-        const samples = buffer.getChannelData(0);
-        for (let i = 0; i < samples.length; i++) {
-          samples[i] = (Math.random() * 2 - 1) * (1 - i / samples.length);
-        }
-        const noise = audioContext.createBufferSource();
-        const filter = audioContext.createBiquadFilter();
-        const clickGain = audioContext.createGain();
-        const oscillator = audioContext.createOscillator();
-        const gain = audioContext.createGain();
-        noise.buffer = buffer;
-        filter.type = "highpass";
-        filter.frequency.value = 1250;
-        clickGain.gain.setValueAtTime(key === "Enter" ? 0.022 : 0.014, now);
-        clickGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-        noise.connect(filter);
-        filter.connect(clickGain);
-        clickGain.connect(audioContext.destination);
-        oscillator.type = "sine";
-        oscillator.frequency.setValueAtTime(key === "Enter" ? 460 : 720 + Math.random() * 180, now);
-        oscillator.frequency.exponentialRampToValueAtTime(key === "Enter" ? 180 : 330, now + duration);
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(key === "Enter" ? 0.018 : 0.012, now + 0.003);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-        oscillator.connect(gain);
-        gain.connect(audioContext.destination);
-        noise.start(now);
-        noise.stop(now + duration);
-        oscillator.start(now);
-        oscillator.stop(now + duration);
-      }
-
-      function playTone(frequency, startTime, duration) {
-        const oscillator = audioContext.createOscillator();
-        const gain = audioContext.createGain();
-        oscillator.type = "sine";
-        oscillator.frequency.setValueAtTime(frequency, startTime);
-        gain.gain.setValueAtTime(0.0001, startTime);
-        gain.gain.exponentialRampToValueAtTime(0.025, startTime + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
-        oscillator.connect(gain);
-        gain.connect(audioContext.destination);
-        oscillator.start(startTime);
-        oscillator.stop(startTime + duration);
-      }
-
-      function playEchoSequence(sequence) {
-        if (!soundEnabled || !startAudio()) return;
-        const frequencies = [330, 392, 440, 523];
-        const firstNote = audioContext.currentTime + 0.12;
-        sequence.forEach(function (note, index) {
-          playTone(frequencies[note - 1], firstNote + index * 0.34, 0.19);
-        });
-      }
-
-      function startAmbient() {
-        if (!soundEnabled || !startAudio() || ambientNodes) return;
-        const oscillator = audioContext.createOscillator();
-        const overtone = audioContext.createOscillator();
-        const toneGain = audioContext.createGain();
-        const overtoneGain = audioContext.createGain();
-        const filter = audioContext.createBiquadFilter();
-        const noiseGain = audioContext.createGain();
-        const buffer = audioContext.createBuffer(1, audioContext.sampleRate, audioContext.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.16;
-        const noise = audioContext.createBufferSource();
-        noise.buffer = buffer;
-        noise.loop = true;
-        filter.type = "lowpass";
-        filter.frequency.value = 420;
-        oscillator.type = "sine";
-        oscillator.frequency.value = 58;
-        overtone.type = "sine";
-        overtone.frequency.value = 116;
-        toneGain.gain.value = 0.008;
-        overtoneGain.gain.value = 0.0035;
-        noiseGain.gain.value = 0.004;
-        oscillator.connect(toneGain);
-        toneGain.connect(audioContext.destination);
-        overtone.connect(overtoneGain);
-        overtoneGain.connect(audioContext.destination);
-        noise.connect(filter);
-        filter.connect(noiseGain);
-        noiseGain.connect(audioContext.destination);
-        oscillator.start();
-        overtone.start();
-        noise.start();
-        ambientNodes = { oscillator: oscillator, overtone: overtone, toneGain: toneGain, overtoneGain: overtoneGain, noise: noise, filter: filter, noiseGain: noiseGain };
-      }
-
-      function stopAmbient() {
-        if (!ambientNodes) return;
-        ambientNodes.toneGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.04);
-        ambientNodes.overtoneGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.04);
-        ambientNodes.noiseGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.04);
-        const nodes = ambientNodes;
-        ambientNodes = null;
-        window.setTimeout(function () {
-          nodes.oscillator.stop();
-          nodes.overtone.stop();
-          nodes.noise.stop();
-        }, 220);
       }
 
       function parseArguments(text) {
@@ -804,7 +592,7 @@
           if (node.type !== "directory") return;
           const lines = [];
           printTree(node, "", "", args.indexOf("-a") !== -1, lines);
-          lines.forEach(function (line) { appendLine(line); });
+          appendLines(lines);
         },
         find: function (args) {
           const nameIndex = args.indexOf("-name");
@@ -818,7 +606,7 @@
           const results = [];
           if (node.type === "directory") collectFindResults(node, path, pattern, results);
           else if (wildcardMatch(path[path.length - 1], pattern)) results.push(formatPath(path));
-          if (results.length) results.forEach(function (result) { appendLine(result); });
+          if (results.length) appendLines(results);
           else appendLine("Aucun résultat pour « " + pattern + " ».", "info");
         },
         cat: function (args) {
@@ -840,15 +628,15 @@
           const needle = ignoreCase ? values[0].toLowerCase() : values[0];
           const content = readFile(resolvePath(values[1]), values[1]);
           if (content === null) return;
-          let matches = 0;
+          const matches = [];
           content.split("\n").forEach(function (line, index) {
             const haystack = ignoreCase ? line.toLowerCase() : line;
             if (haystack.indexOf(needle) !== -1) {
-              appendLine((numbered ? (index + 1) + ":" : "") + line);
-              matches++;
+              matches.push((numbered ? (index + 1) + ":" : "") + line);
             }
           });
-          if (!matches) appendLine("Aucune correspondance.", "info");
+          if (matches.length) appendLines(matches);
+          else appendLine("Aucune correspondance.", "info");
         },
         wc: function (args) {
           if (!args.length) { appendLine("Utilisation : wc FICHIER...", "error"); return; }
@@ -942,7 +730,9 @@
             appendLine("Historique effacé.", "info");
             return;
           }
-          history.forEach(function (entry, index) { appendLine(String(index + 1).padStart(3, " ") + "  " + entry); });
+          appendLines(history.map(function (entry, index) {
+            return String(index + 1).padStart(3, " ") + "  " + entry;
+          }));
         },
         clear: function () { output.replaceChildren(); },
         whoami: function () { appendLine("guest"); },
@@ -963,7 +753,7 @@
           appendLine("up " + Math.floor(minutes / 60) + " h " + (minutes % 60) + " min, 1 utilisateur, charge moyenne : 0.04");
         },
         env: function () {
-          ["USER=guest", "HOME=/home/guest", "SHELL=/bin/vesh", "TERM=vesper-80x25", "PATH=/bin:/games", "MOOD=late-night"].forEach(function (line) { appendLine(line); });
+          appendLines(["USER=guest", "HOME=/home/guest", "SHELL=/bin/vesh", "TERM=vesper-80x25", "PATH=/bin:/games", "MOOD=late-night"]);
         },
         alias: function () {
           Object.keys(aliases).forEach(function (name) { appendLine("alias " + name + "='" + aliases[name] + "'"); });
@@ -996,11 +786,21 @@
           appendLine("64 octets depuis " + host + " : temps=0.04 ms");
           appendLine("64 octets depuis " + host + " : temps=0.03 ms");
           appendLine("2 paquets simulés, 0 perdus.");
+          appendLine(randomItem([
+            "Le routeur a répondu. Il demande si vous avez vu son adaptateur secteur.",
+            "Connexion stable. L'hôte semble aussi surpris que nous.",
+            "Le réseau est local; les vacances, elles, restent inaccessibles."
+          ]), "info");
         },
         weather: function () {
           const conditions = ["bruine de pixels", "brouillard magnétique", "éclaircies phosphorescentes", "pluie légère sur le toit"];
-          appendLine("Météo du sous-sol : " + conditions[Math.floor(Math.random() * conditions.length)] + ".");
-          appendLine("Température du terminal : 19 °C. Probabilité de café : élevée.", "info");
+          appendLine("Météo du sous-sol : " + randomItem(conditions) + ".");
+          appendLine(randomItem([
+            "Température du terminal : 19 °C. Probabilité de café : élevée.",
+            "Le vent souffle du ventilateur vers le dossier docs.",
+            "Indice UV : nul. Le soleil n'a pas trouvé le sous-sol.",
+            "Risque de précipitations : 80 %, surtout si vous renversez votre café."
+          ]), "info");
         },
         guess: function (args) {
           if (!activeGame || activeGame.type !== "hotcold") {
@@ -1053,7 +853,7 @@
             return;
           }
           if (!args.length) {
-            playEchoSequence(activeGame.sequence);
+            audioEngine.playEchoSequence(activeGame.sequence);
             appendLine("Séquence rejouée. Le ventilateur vous laisse une seconde chance.", "info");
             return;
           }
@@ -1076,9 +876,14 @@
           }
         },
         diagnostics: function () {
-          ["RAM ............ OK", "PHOSPHORE ...... OK", "VENTILATEUR .... LENT, MAIS OPTIMISTE", "RÉSEAU ......... ABSENT (comme prévu)", "CAFÉ ........... À RENOUVELER"].forEach(function (line, index) {
-            appendLine(line, index === 3 ? "info" : "success");
-          });
+          appendLines(["RAM ............ OK", "PHOSPHORE ...... OK", "VENTILATEUR .... LENT, MAIS OPTIMISTE"], "success");
+          appendLines(["RÉSEAU ......... ABSENT (comme prévu)"], "info");
+          appendLines(["CAFÉ ........... À RENOUVELER"], "success");
+          appendLine(randomItem([
+            "Conclusion : la machine fonctionne. Le ventilateur conteste le rapport.",
+            "Tous les voyants sont au vert. Le café, lui, reste une question ouverte.",
+            "Diagnostic terminé. Aucun problème détecté que le terminal accepte de reconnaître."
+          ]), "info");
         },
         crt: function () {
           const enabled = consoleFrame.classList.contains("crt-mode");
@@ -1097,19 +902,29 @@
           appendLine(fortunes[Math.floor(Math.random() * fortunes.length)], "success");
         },
         coffee: function () {
-          [" ( (", "  ) )", "........", "|      |]", "|      |", "\\______/ "].forEach(function (line) { appendLine(line); });
-          appendLine("Café virtuel prêt. Attention, il ne refroidit jamais.");
+          appendLines([" ( (", "  ) )", "........", "|      |]", "|      |", "\\______/ "]);
+          appendLine(randomItem([
+            "Café virtuel prêt. Attention, il ne refroidit jamais.",
+            "Café servi. Le mug est en lecture seule, comme tout le reste.",
+            "Double espresso simulé. Votre processeur peut maintenant paniquer plus vite.",
+            "Votre café est prêt. Le sucre est dans un fichier que nous n'avons pas les droits de lire."
+          ]));
         },
         cowsay: function (args) {
           const message = (args.join(" ") || "la nuit est calme").slice(0, 58);
           const border = "-".repeat(message.length + 2);
-          [" " + border, "< " + message + " >", " " + border, "        \\   ^__^", "         \\  (oo)\\_______", "            (__)\\       )\\/\\", "                ||----w |", "                ||     ||"].forEach(appendLine);
+          appendLines([" " + border, "< " + message + " >", " " + border, "        \\   ^__^", "         \\  (oo)\\_______", "            (__)\\       )\\/\\", "                ||----w |", "                ||     ||"]);
         },
         matrix: function () {
-          ["01001000 01000101 01001100 01001100 01001111", "10110100 00101101 11001010 10010110 01100101", "00010111 11100010 01001001 01110000 10011010"].forEach(function (line) {
-            appendLine(line, "success");
-          });
-          appendLine("Le flux s'interrompt. Quelqu'un frappe de l'autre côté.", "info");
+          appendLines(["01001000 01000101 01001100 01001100 01001111", "10110100 00101101 11001010 10010110 01100101", "00010111 11100010 01001001 01110000 10011010"], "success");
+          appendLine(randomItem([
+            "Le flux s'interrompt. Quelqu'un frappe de l'autre côté.",
+            "01000011 01000001 01000110 01000101 — même la simulation réclame une pause.",
+            "Le code vous propose une pilule rouge. La machine n'a que des pastilles menthe.",
+            "Un caractère regarde dans votre direction, puis fait semblant de compiler.",
+            "Connexion à la Matrice perdue. Le câble était branché sur le grille-pain.",
+            "Le flux s'arrête. Il a atteint la limite de son forfait données."
+          ]), "info");
         },
         sudo: function (args) {
           if (args.join(" ").toLowerCase() === "make me a sandwich") {
@@ -1121,7 +936,11 @@
         },
         knock: function () {
           appendLine("TOC TOC.");
-          appendLine("Le ventilateur : « Si c'est pour le réseau, il est toujours absent. »", "info");
+          appendLine(randomItem([
+            "Le ventilateur : « Si c'est pour le réseau, il est toujours absent. »",
+            "La machine : « Qui est là ? » Vous : « C'est moi. » La machine : « Commande inconnue. »",
+            "Silence. Puis un petit clic. Le terminal prétend que c'était le clavier."
+          ]), "info");
         },
         true: function () {},
         false: function () { appendLine("code de sortie : 1", "info"); },
@@ -1137,27 +956,43 @@
             attempts: 0
           };
           appendLine("MÉMOIRE AUDIO — écoutez les quatre tons.");
-          if (soundEnabled) playEchoSequence(activeGame.sequence);
+          if (soundEnabled) audioEngine.playEchoSequence(activeGame.sequence);
           else appendLine("Audio coupé; la séquence est : " + activeGame.sequence.join(" "), "info");
           appendLine("Répétez avec repeat N N N N. repeat seul rejoue les tons.", "success");
         },
         maze: function () {
-          ["+-----+---+", "|     |   |", "| --- | | |", "|   |   | |", "+---+---+ +", "    |     |", "+---+-----+"].forEach(function (line) { appendLine(line); });
-          appendLine("Sortie trouvée. Vous étiez déjà dehors.", "info");
+          appendLines(["+-----+---+", "|     |   |", "| --- | | |", "|   |   | |", "+---+---+ +", "    |     |", "+---+-----+"]);
+          appendLine(randomItem([
+            "Sortie trouvée. Vous étiez déjà dehors.",
+            "Labyrinthe résolu. Le mur avait oublié de se verrouiller.",
+            "Vous êtes sorti. La machine, elle, est toujours coincée dans le terminal."
+          ]), "info");
         },
         orbit: function () {
           appendLine("OBJET 01  rayon : 1.00 UA  vitesse : 29.8 km/s");
           appendLine("OBJET 02  rayon : 1.52 UA  vitesse : 24.1 km/s");
           appendLine("OBJET 03  trajectoire : inconnue", "success");
-          appendLine("Aucune donnée astronomique réelle n'a été consultée.", "info");
+          appendLine(randomItem([
+            "Aucune donnée astronomique réelle n'a été consultée.",
+            "L'objet 03 a demandé à rester anonyme.",
+            "Simulation terminée. Aucune planète n'a été déplacée pendant le calcul."
+          ]), "info");
         },
         snake: function () {
-          ["+----------+", "|  @~~~    |", "|      *   |", "|   o      |", "+----------+"].forEach(appendLine);
-          appendLine("La démo est terminée. Le serpent a gardé le dernier pixel.", "info");
+          appendLines(["+----------+", "|  @~~~    |", "|      *   |", "|   o      |", "+----------+"]);
+          appendLine(randomItem([
+            "La démo est terminée. Le serpent a gardé le dernier pixel.",
+            "Le serpent a mangé un pixel. Il regrette, c'était le curseur.",
+            "Partie finie. Le serpent réclame un clavier plus long."
+          ]), "info");
         },
         tetris: function () {
-          ["+----------+", "|    []    |", "|    [][]  |", "|      []  |", "|  [][]    |", "+----------+"].forEach(appendLine);
-          appendLine("Partie simulée. Aucun bloc n'a été blessé.");
+          appendLines(["+----------+", "|    []    |", "|    [][]  |", "|      []  |", "|  [][]    |", "+----------+"]);
+          appendLine(randomItem([
+            "Partie simulée. Aucun bloc n'a été blessé.",
+            "Une ligne a disparu. Le terminal nie toute implication.",
+            "Les blocs sont rangés. Pour une fois, les dossiers aussi."
+          ]));
         },
         hotcold: function () {
           activeGame = { type: "hotcold", target: Math.floor(Math.random() * 50) + 1, attempts: 0 };
@@ -1313,7 +1148,9 @@
           if (event.key !== "Tab") input.setSelectionRange(input.value.length, input.value.length);
           updateCommandMirror();
         }
-        if (event.key.length === 1 || event.key === "Backspace" || event.key === "Enter") playKeySound(event.key);
+        if (soundEnabled && (event.key.length === 1 || event.key === "Backspace" || event.key === "Enter")) {
+          audioEngine.playKeySound(event.key);
+        }
       });
 
       input.addEventListener("input", updateCommandMirror);
@@ -1345,7 +1182,7 @@
       soundToggle.addEventListener("click", function () {
         const enabled = !soundEnabled;
         setSound(enabled);
-        if (enabled) playKeySound("Enter");
+        if (enabled) audioEngine.playKeySound("Enter");
         input.focus();
       });
 

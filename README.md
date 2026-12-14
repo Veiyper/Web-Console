@@ -4,7 +4,7 @@ Vesper est une console rétro autonome qui simule un terminal et son système de
 
 ## Démarrer
 
-Ouvrez `main.html` dans un navigateur moderne, puis cliquez sur le bouton d'alimentation. Une courte séquence BIOS s'affiche avant l'ouverture du terminal. Au démarrage, le terminal indique où trouver l'aide et les jeux.
+Ouvrez `index.html` dans un navigateur moderne, puis cliquez sur le bouton d'alimentation. Une courte séquence BIOS s'affiche avant l'ouverture du terminal. Au démarrage, le terminal indique où trouver l'aide et les jeux.
 
 Le son commence après le clic d'alimentation, car les navigateurs demandent une interaction avant d'autoriser l'audio. Si nécessaire, vérifiez aussi le volume de l'onglet et de l'ordinateur.
 
@@ -132,7 +132,7 @@ Le terminal ne fournit pas d'éditeur de texte ni de redirection vers un fichier
 | `true` | Renvoie un succès silencieux. |
 | `false` | Affiche un code de sortie simulé égal à 1. |
 
-Quelques secrets ne sont pas listés par `help` : essayez `knock` et `sudo make me a sandwich`.
+Les réponses de `matrix`, `weather`, `diagnostics`, `coffee`, `ping`, `knock` et des mini-jeux changent aléatoirement. `matrix` affiche un flux de caractères suivi d'une réplique aléatoire; les autres commandes ont aussi des commentaires contextuels. Quelques secrets ne sont pas listés par `help` : essayez `knock` et `sudo make me a sandwich`. `fortune` a plusieurs maximes en réserve.
 
 ## Dossiers virtuels et jeux
 
@@ -214,7 +214,23 @@ Toutes les commandes, les fichiers et les jeux sont simulés dans la page. Ils n
 
 ## Fichiers du projet
 
-- `main.html` : structure de la page, du bouton d'alimentation et du terminal.
-- `styles.css` : styles de la console, du boîtier CRT et des mises en page adaptatives.
-- `script.js` : commandes, système de fichiers virtuels, jeux, sons et séquence de démarrage.
+- `index.html` : point d'entrée de la page, du bouton d'alimentation et du terminal.
+- `css/styles.css` : styles de la console, du boîtier CRT et des mises en page adaptatives.
+- `js/app.js` : logique du terminal, commandes, autocomplétion, jeux et cycle d'alimentation.
+- `js/data.js` : catalogue des commandes et création du disque virtuel.
+- `js/audio-engine.js` : moteur audio pour le fond sonore, les frappes et le jeu de mémoire sonore.
 - `README.md` : ce guide.
+
+Arborescence :
+
+```text
+Web-Console/
+|-- index.html
+|-- README.md
+|-- css/
+|   `-- styles.css
+`-- js/
+    |-- app.js
+    |-- audio-engine.js
+    `-- data.js
+```

@@ -25,30 +25,67 @@
 
   <div class="workstation" id="workstation" aria-hidden="true">
     <div class="coffee-cup" aria-hidden="true">
-      <svg viewBox="0 0 96 112" focusable="false">
+      <svg viewBox="0 0 140 140" focusable="false">
         <defs>
-          <linearGradient id="coffee-ceramic" x1="0" y1="0" x2="1" y2=".25">
-            <stop offset="0" stop-color="#8f8067"></stop>
-            <stop offset=".18" stop-color="#5a5142"></stop>
-            <stop offset=".58" stop-color="#302d26"></stop>
-            <stop offset="1" stop-color="#171915"></stop>
+          <linearGradient id="coffee-ceramic" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#30332f"></stop>
+            <stop offset=".14" stop-color="#62675f"></stop>
+            <stop offset=".36" stop-color="#92978f"></stop>
+            <stop offset=".58" stop-color="#747970"></stop>
+            <stop offset=".82" stop-color="#4b5049"></stop>
+            <stop offset="1" stop-color="#2d302c"></stop>
           </linearGradient>
-          <linearGradient id="coffee-liquid-surface" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#745137"></stop>
-            <stop offset=".55" stop-color="#382519"></stop>
-            <stop offset="1" stop-color="#1b1511"></stop>
+          <linearGradient id="coffee-handle-ceramic" x1="0" y1="0" x2="1" y2=".1">
+            <stop offset="0" stop-color="#3b403a"></stop>
+            <stop offset=".42" stop-color="#80867e"></stop>
+            <stop offset=".72" stop-color="#5b6059"></stop>
+            <stop offset="1" stop-color="#30342f"></stop>
           </linearGradient>
+          <linearGradient id="coffee-highlight" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#fff" stop-opacity=".04"></stop>
+            <stop offset=".45" stop-color="#fff" stop-opacity=".25"></stop>
+            <stop offset="1" stop-color="#fff" stop-opacity=".08"></stop>
+          </linearGradient>
+          <linearGradient id="coffee-side-shading" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#171615" stop-opacity=".48"></stop>
+            <stop offset=".2" stop-color="#fff" stop-opacity=".04"></stop>
+            <stop offset=".56" stop-color="#fff" stop-opacity=".16"></stop>
+            <stop offset=".82" stop-color="#777" stop-opacity=".08"></stop>
+            <stop offset="1" stop-color="#171615" stop-opacity=".42"></stop>
+          </linearGradient>
+          <linearGradient id="coffee-saucer-ceramic" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#858981"></stop>
+            <stop offset=".46" stop-color="#555951"></stop>
+            <stop offset="1" stop-color="#2d302d"></stop>
+          </linearGradient>
+          <linearGradient id="coffee-liquid-surface" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#503a2b"></stop>
+            <stop offset=".52" stop-color="#211811"></stop>
+            <stop offset="1" stop-color="#080706"></stop>
+          </linearGradient>
+          <clipPath id="coffee-body-clip">
+            <path d="M25 33c0-6 75-6 77 0l-8 83c-1 10-55 10-58 0z"></path>
+          </clipPath>
+          <filter id="coffee-shadow-blur" x="-30%" y="-50%" width="160%" height="220%">
+            <feGaussianBlur stdDeviation="3"></feGaussianBlur>
+          </filter>
         </defs>
-        <path class="coffee-steam steam-one" d="M35 28c-7-8 8-11 1-20"></path>
-        <path class="coffee-steam steam-two" d="M49 25c-7-8 8-11 1-20"></path>
-        <path class="coffee-steam steam-three" d="M63 28c-7-8 8-11 1-20"></path>
-        <path class="coffee-handle" d="M68 45h7a10 10 0 0 1 0 20h-8"></path>
-        <path class="coffee-body" d="M22 35h49v38a21 21 0 0 1-21 21h-7a21 21 0 0 1-21-21V35Z"></path>
-        <ellipse class="coffee-rim" cx="46.5" cy="35" rx="24.5" ry="5"></ellipse>
-        <path class="coffee-liquid" d="M26 42h41v31a17 17 0 0 1-17 17h-7a17 17 0 0 1-17-17V42Z"></path>
-        <ellipse class="coffee-surface" cx="46.5" cy="42" rx="20.5" ry="3.5"></ellipse>
-        <path class="coffee-highlight" d="M31 49v24c0 7 3 12 8 15"></path>
-        <path class="coffee-saucer" d="M15 99c8 7 53 7 63 0"></path>
+        <path class="coffee-steam steam-one" d="M45 27c-8-10 8-13 2-23"></path>
+        <path class="coffee-steam steam-two" d="M64 24c-7-10 8-13 2-23"></path>
+        <path class="coffee-steam steam-three" d="M82 27c-8-10 8-13 2-23"></path>
+        <ellipse class="coffee-shadow" cx="68" cy="130" rx="53" ry="7" filter="url(#coffee-shadow-blur)"></ellipse>
+        <ellipse class="coffee-saucer" cx="66" cy="125" rx="47" ry="8"></ellipse>
+        <path class="coffee-handle-shadow" d="M98 43c15 0 26-3 31 8 5 11 1 22-8 31l-18 17"></path>
+        <path class="coffee-handle" d="M98 43c15 0 26-3 31 8 5 11 1 22-8 31l-18 17"></path>
+        <path class="coffee-handle-highlight" d="M101 45c13 0 22-2 26 7 4 9 0 18-8 25"></path>
+        <path class="coffee-body" d="M25 33c0-6 75-6 77 0l-8 83c-1 10-55 10-58 0z"></path>
+        <rect class="coffee-side-shading" x="22" y="30" width="84" height="96" clip-path="url(#coffee-body-clip)"></rect>
+        <ellipse class="coffee-rim" cx="63.5" cy="33" rx="38" ry="9"></ellipse>
+        <ellipse class="coffee-liquid" cx="63.5" cy="32" rx="32" ry="5.6"></ellipse>
+        <ellipse class="coffee-surface" cx="56" cy="30.5" rx="13" ry="1.5"></ellipse>
+        <path class="coffee-rim-highlight" d="M27 34c17 10 57 10 73 0"></path>
+        <path class="coffee-highlight" d="M34 45c0 25 3 54 7 69"></path>
+        <path class="coffee-base-highlight" d="M40 119c11 5 36 5 47 0"></path>
       </svg>
     </div>
     <main class="frame" id="console-frame" aria-label="Console système rétro">

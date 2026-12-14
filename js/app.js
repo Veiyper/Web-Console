@@ -481,6 +481,10 @@
           appendLine("HAUTEUR DES TONS", "success");
           appendLine("  1 = 330 Hz (plus grave), 2 = 392 Hz, 3 = 440 Hz, 4 = 523 Hz (plus aigu).");
         }
+        if (requested === "guess") {
+          appendLine("JEUX", "success");
+          appendLine("  hotcold.run attend un nombre; hangman.run attend une lettre.");
+        }
         if (requested === "tones") {
           appendLine("TONS DE RÉFÉRENCE", "success");
           appendLine("  Sans argument, joue les quatre tons; avec un numéro de 1 à 4, joue uniquement ce ton.");
@@ -651,8 +655,10 @@
         if (!trimmed) return;
         history.push(trimmed);
         historyIndex = history.length;
-        const minesweeperGame = activeGame && activeGame.type === "minesweeper" ? activeGame : null;
-        if (minesweeperGame) output.replaceChildren(minesweeperGame.instructions);
+        const fixedBoardGame = activeGame && ["minesweeper", "hangman"].indexOf(activeGame.type) !== -1
+          ? activeGame
+          : null;
+        if (fixedBoardGame) output.replaceChildren(fixedBoardGame.instructions);
         appendLine(currentPrompt() + trimmed, "command-line");
 
         if (activeGame && activeGame.type === "pongSetup") {
@@ -670,8 +676,14 @@
         const command = (expanded.shift() || "").toLowerCase();
         if (command !== "true") consecutiveTrueCount = 0;
         const handler = handlers[command];
-        if (minesweeperGame && ["reveal", "flag", "man"].indexOf(command) === -1) {
-          appendLine("Pendant le démineur, seules reveal CASE, flag CASE et man COMMANDE sont disponibles. Échap quitte.", "error");
+        const allowedGameCommands = fixedBoardGame && fixedBoardGame.type === "minesweeper"
+          ? ["reveal", "flag", "man"]
+          : ["guess", "man"];
+        if (fixedBoardGame && allowedGameCommands.indexOf(command) === -1) {
+          const restriction = fixedBoardGame.type === "minesweeper"
+            ? "Pendant le démineur, seules reveal CASE, flag CASE et man COMMANDE sont disponibles. Échap quitte."
+            : "Pendant le pendu, seules guess LETTRE et man COMMANDE sont disponibles. Échap quitte.";
+          appendLine(restriction, "error");
         } else if (handler) handler(expanded);
         else {
           const programPath = command.indexOf("/") === -1
@@ -682,8 +694,8 @@
           else appendLine(command + ": commande inconnue. Essayez « help ».", "error");
         }
         if (workstation.classList.contains("is-live")) appendSpacer();
-        if (minesweeperGame) {
-          output.appendChild(minesweeperGame.board);
+        if (fixedBoardGame) {
+          output.appendChild(fixedBoardGame.board);
           scrollToBottom();
         }
       }
@@ -718,6 +730,88 @@
         if (activeGame === game) activeGame = null;
         appendLine(message, className);
         input.focus();
+      }
+
+      const hangmanStages = [
+        [" +---+", " |   |", "     |", "     |", "     |", "========="],
+        [" +---+", " |   |", " O   |", "     |", "     |", "========="],
+        [" +---+", " |   |", " O   |", " |   |", "     |", "========="],
+        [" +---+", " |   |", " O   |", "/|   |", "     |", "========="],
+        [" +---+", " |   |", " O   |", "/|\\  |", "     |", "========="],
+        [" +---+", " |   |", " O   |", "/|\\  |", "/    |", "========="],
+        [" +---+", " |   |", " O   |", "/|\\  |", "/ \\  |", "========="]
+      ];
+
+      function startHangmanGame() {
+        const words = [
+          "PHOSPHORE", "CLAVIER", "CATHODIQUE", "PIXEL", "VENTILATEUR",
+          "CASSETTE", "SIGNAL", "FANTOME", "SILENCE", "ORDINATEUR",
+          "FREQUENCE", "CONSOLE", "TERMINAL", "ECRAN", "BOITIER",
+          "CATHODE", "ELECTRON", "MEMOIRE", "PROGRAMME", "MACHINE",
+          "SYSTEME", "LUMIERE", "OMBRE", "NUIT", "ETOILE",
+          "GALAXIE", "NEBULEUSE", "CIRCUIT", "MICROPUCE", "TRANSISTOR"
+        ];
+        const game = {
+          type: "hangman",
+          word: randomItem(words),
+          guessedLetters: [],
+          mistakes: 0,
+          maxMistakes: hangmanStages.length - 1,
+          instructions: appendLine("PENDU — proposez une lettre avec « guess LETTRE ». Échap quitte.", "info"),
+          board: createArcadeBoard("Pendu, mot à découvrir")
+        };
+        activeGame = game;
+        drawHangmanGame(game);
+      }
+
+      function drawHangmanGame(game) {
+        const maskedWord = game.word.split("").map(function (letter) {
+          return game.guessedLetters.indexOf(letter) === -1 ? "_" : letter;
+        }).join(" ");
+        const guessedLetters = game.guessedLetters.length ? game.guessedLetters.join(" ") : "AUCUNE";
+        const lines = [
+          "PENDU  ERREURS " + game.mistakes + "/" + game.maxMistakes,
+          hangmanStages[game.mistakes].join("\n"),
+          "MOT : " + maskedWord,
+          "LETTRES : " + guessedLetters
+        ];
+        game.board.textContent = lines.join("\n");
+        game.board.setAttribute("aria-label", "Pendu, mot " + maskedWord + ", " + game.mistakes + " erreur(s) sur " + game.maxMistakes);
+      }
+
+      function guessHangmanLetter(args) {
+        const game = activeGame;
+        const letter = args.length === 1
+          ? args[0].normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase()
+          : "";
+        if (!game || game.type !== "hangman") {
+          appendLine("Aucune partie de pendu. Lancez hangman.run dans ~/games/arcade.", "info");
+          return;
+        }
+        if (!/^[A-Z]$/.test(letter)) {
+          appendLine("Utilisation : guess LETTRE (une seule lettre)", "error");
+          return;
+        }
+        if (game.guessedLetters.indexOf(letter) !== -1) {
+          appendLine("Lettre déjà proposée : " + letter + ".", "info");
+          return;
+        }
+
+        game.guessedLetters.push(letter);
+        if (game.word.indexOf(letter) === -1) game.mistakes++;
+        drawHangmanGame(game);
+
+        if (game.word.split("").every(function (character) {
+          return game.guessedLetters.indexOf(character) !== -1;
+        })) {
+          finishArcadeGame(game, "Gagné ! Le mot était " + game.word + ". Le pendu garde le silence.", "success");
+        } else if (game.mistakes >= game.maxMistakes) {
+          finishArcadeGame(game, "Partie perdue. Le mot était " + game.word + ". La machine retient sa respiration.", "error");
+        } else if (game.word.indexOf(letter) !== -1) {
+          appendLine("Bonne lettre : " + letter + ".", "success");
+        } else {
+          appendLine("Pas de " + letter + ". Erreur " + game.mistakes + "/" + game.maxMistakes + ".", "info");
+        }
       }
 
       function startSnakeGame() {
@@ -832,7 +926,7 @@
         if (activeGame !== game) return;
         drawTetrisGame(game);
         game.timer = window.setInterval(function () { advanceTetrisGame(game); }, 460);
-        appendLine("TETRIS — flèches gauche/droite, bas pour descendre, haut pour tourner, espace pour lâcher, P pause, Échap quitter.", "info");
+        appendLine("TETRIS — flèches gauche/droite, bas pour descendre, haut pour tourner, espace pour lâcher; .. indique la position d'atterrissage, P pause, Échap quitter.", "info");
       }
 
       function canPlaceTetrisPiece(game, shape, x, y) {
@@ -861,6 +955,17 @@
       function drawTetrisGame(game) {
         const visibleGrid = game.grid.map(function (row) { return row.slice(); });
         if (game.piece) {
+          let ghostY = game.piece.y;
+          while (canPlaceTetrisPiece(game, game.piece.shape, game.piece.x, ghostY + 1)) ghostY++;
+          game.piece.shape.forEach(function (row, rowIndex) {
+            row.forEach(function (cell, columnIndex) {
+              const x = game.piece.x + columnIndex;
+              const y = ghostY + rowIndex;
+              if (cell && y >= 0 && y < game.height && x >= 0 && x < game.width && visibleGrid[y][x] === 0) {
+                visibleGrid[y][x] = 2;
+              }
+            });
+          });
           game.piece.shape.forEach(function (row, rowIndex) {
             row.forEach(function (cell, columnIndex) {
               const x = game.piece.x + columnIndex;
@@ -872,7 +977,9 @@
         const lines = ["TETRIS  SCORE " + game.score + "  LIGNES " + game.cleared + (game.paused ? "  [PAUSE]" : "")];
         lines.push("+" + "--".repeat(game.width) + "+");
         visibleGrid.forEach(function (row) {
-          lines.push("|" + row.map(function (cell) { return cell ? "[]" : "  "; }).join("") + "|");
+          lines.push("|" + row.map(function (cell) {
+            return cell === 1 ? "[]" : cell === 2 ? ".." : "  ";
+          }).join("") + "|");
         });
         lines.push("+" + "--".repeat(game.width) + "+");
         game.board.textContent = lines.join("\n");
@@ -937,6 +1044,12 @@
           if (event.key !== "Escape") return false;
           event.preventDefault();
           finishArcadeGame(game, "Partie de démineur quittée. Les mines restent à leur place.", "info");
+          return true;
+        }
+        if (game.type === "hangman") {
+          if (event.key !== "Escape") return false;
+          event.preventDefault();
+          finishArcadeGame(game, "Partie de pendu quittée. Le mot reste dans les archives.", "info");
           return true;
         }
         if (game.type !== "snake" && game.type !== "tetris" && game.type !== "pong") return false;
@@ -1557,6 +1670,10 @@
           ]), "info");
         },
         guess: function (args) {
+          if (activeGame && activeGame.type === "hangman") {
+            guessHangmanLetter(args);
+            return;
+          }
           if (!activeGame || activeGame.type !== "hotcold") {
             appendLine("Aucune fréquence à deviner. Lancez hotcold.run dans ~/games/arcade.", "info");
             return;
@@ -1792,6 +1909,9 @@
         },
         minesweeper: function () {
           startMinesweeperGame();
+        },
+        hangman: function () {
+          startHangmanGame();
         },
         pong: function () {
           startPongGame();

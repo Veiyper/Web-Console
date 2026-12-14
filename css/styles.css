@@ -148,15 +148,30 @@
 
     .coffee-cup svg { display: block; width: 100%; overflow: visible; }
     .coffee-body { fill: #302d26; stroke: currentColor; stroke-width: 2; }
-    .coffee-liquid { fill: #382519; stroke: #b19a70; stroke-width: 1.4; }
-    .coffee-handle, .coffee-saucer {
+    .coffee-rim { fill: #433c30; stroke: #a08a65; stroke-width: 1.5; }
+    .coffee-liquid { fill: #211811; stroke: #b19a70; stroke-width: 1; }
+    .coffee-surface { fill: #9c7956; opacity: .5; }
+    .coffee-handle-shadow {
+      fill: none;
+      stroke: rgba(0, 0, 0, .48);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 14;
+    }
+    .coffee-handle {
       fill: none;
       stroke: currentColor;
       stroke-linecap: round;
       stroke-linejoin: round;
-      stroke-width: 4;
+      stroke-width: 10;
     }
-    .coffee-highlight { fill: none; stroke: rgba(235, 217, 177, .4); stroke-linecap: round; stroke-width: 2; }
+    .coffee-handle-highlight { fill: none; stroke: rgba(255, 255, 255, .18); stroke-linecap: round; stroke-width: 2; }
+    .coffee-saucer { fill: none; stroke: currentColor; stroke-width: 3; }
+    .coffee-side-shading { opacity: .68; }
+    .coffee-highlight { fill: none; stroke: rgba(235, 217, 177, .52); stroke-linecap: round; stroke-width: 2.5; }
+    .coffee-base-highlight, .coffee-rim-highlight { fill: none; stroke: rgba(235, 217, 177, .42); stroke-linecap: round; }
+    .coffee-base-highlight { stroke-width: 1.5; }
+    .coffee-rim-highlight { stroke-width: 1.8; }
     .coffee-steam {
       fill: none;
       stroke: #b5a17c;
@@ -173,39 +188,52 @@
 
     .workstation.crt-view .coffee-cup {
       bottom: clamp(64px, 9vh, 112px);
-      left: max(12px, calc(50% - 660px));
-      width: 102px;
-      color: #9c896a;
-      filter: drop-shadow(8px 13px 7px rgba(0, 0, 0, .8)) drop-shadow(-2px -2px 2px rgba(214, 181, 126, .12));
+      left: max(12px, calc(50% - 720px));
+      width: 180px;
+      color: #6b7068;
+      filter: drop-shadow(8px 13px 7px rgba(0, 0, 0, .9)) drop-shadow(-2px -2px 2px rgba(190, 197, 187, .035));
       transform: perspective(460px) rotateY(-14deg) rotateX(5deg) rotate(-5deg);
     }
 
     .workstation.crt-view.coffee-served .coffee-cup {
+      opacity: .68;
       transform: perspective(460px) rotateY(-14deg) rotateX(5deg) rotate(-5deg);
     }
 
     .workstation.crt-view .coffee-body {
       fill: url("#coffee-ceramic");
-      stroke: #8c795a;
-      stroke-width: 2.4;
+      stroke: #575c54;
+      stroke-width: 1.5;
+    }
+
+    .workstation.crt-view .coffee-rim {
+      fill: url("#coffee-saucer-ceramic");
+      stroke: #6e736b;
     }
 
     .workstation.crt-view .coffee-liquid {
       fill: url("#coffee-liquid-surface");
-      stroke: #b19a70;
-    }
-
-    .workstation.crt-view .coffee-rim {
-      fill: #433c30;
-      stroke: #a08a65;
-      stroke-width: 1.5;
+      stroke: #2a2018;
     }
 
     .workstation.crt-view .coffee-surface {
-      fill: url("#coffee-liquid-surface");
-      stroke: #806344;
-      stroke-width: 1;
+      fill: url("#coffee-highlight");
+      opacity: .55;
     }
+
+    .workstation.crt-view .coffee-handle-shadow { stroke: rgba(0, 0, 0, .65); }
+    .workstation.crt-view .coffee-handle { stroke: url("#coffee-handle-ceramic"); }
+    .workstation.crt-view .coffee-handle-highlight { stroke: url("#coffee-highlight"); }
+    .workstation.crt-view .coffee-saucer {
+      fill: url("#coffee-saucer-ceramic");
+      stroke: #555950;
+    }
+    .workstation.crt-view .coffee-side-shading { fill: url("#coffee-side-shading"); }
+    .workstation.crt-view .coffee-highlight,
+    .workstation.crt-view .coffee-base-highlight,
+    .workstation.crt-view .coffee-rim-highlight { stroke: url("#coffee-highlight"); }
+    .workstation.crt-view .coffee-shadow { fill: rgba(0, 0, 0, .8); }
+    .workstation.crt-view .coffee-steam { stroke: #73796f; opacity: .55; }
 
     @keyframes coffee-steam-rise {
       0%, 100% { opacity: .25; transform: translateY(2px); }
@@ -518,6 +546,7 @@
       padding: clamp(24px, 4vw, 46px) clamp(24px, 5vw, 60px) 48px;
       border: 1px solid #111a13;
       border-radius: 50% / 6%;
+      clip-path: inset(0 round 50% / 6%);
       background:
         radial-gradient(ellipse at center, rgba(11, 24, 13, .08) 34%, rgba(0, 0, 0, .68) 100%),
         linear-gradient(155deg, rgba(0, 0, 0, .18), transparent 28% 72%, rgba(0, 0, 0, .28)),
@@ -843,7 +872,7 @@
         opacity: .28;
       }
 
-      .workstation.crt-view.coffee-served .coffee-cup { opacity: .32; }
+      .workstation.crt-view.coffee-served .coffee-cup { opacity: .62; }
     }
 
     @media (max-width: 1120px) {
@@ -857,8 +886,8 @@
 
       .workstation.crt-view.coffee-served .coffee-cup {
         bottom: 88px;
-        width: 66px;
-        opacity: .2;
+        width: 126px;
+        opacity: .5;
       }
     }
 

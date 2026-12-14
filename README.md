@@ -127,7 +127,7 @@ Le terminal ne fournit pas d'éditeur de texte ni de redirection vers un fichier
 | `crt` | Affiche l'état du mode CRT et du son. |
 | `whitenoise` | En mode CRT avec le son activé, affiche des grains noirs et blancs régénérés aléatoirement sur l'écran et joue du bruit blanc jusqu'à la prochaine touche. |
 | `fortune` | Tire une maxime aléatoire de la machine. |
-| `coffee` | Affiche un café ASCII et pose une tasse décorative à gauche de l'écran; en mode CRT, elle apparaît juste derrière le moniteur. |
+| `coffee` | Affiche un café ASCII et pose une tasse décorative à gauche de l'écran; en mode CRT, une tasse en céramique blanche avec anse, reflets et ombre apparaît juste derrière le moniteur. |
 | `drink` | Boit le café et retire la tasse du décor. |
 | `cowsay TEXTE` | Fait afficher un message par une vache ASCII. Exemple : `cowsay "bonjour Vesper"`. |
 | `matrix` | Affiche un court flux de caractères mystérieux. |
@@ -156,6 +156,7 @@ L'arborescence est simulée et commence dans le dossier personnel :
 |   |   |-- tetris.run
 |   |   |-- hotcold.run
 |   |   |-- cipher.run
+|   |   |-- hangman.run
 |   |   |-- minesweeper.run
 |   |   `-- pong.run
 |   |-- audio/
@@ -193,6 +194,16 @@ answer MOT
 
 Le terminal affiche un mot inversé et un indice. Remettez les lettres dans le bon ordre et proposez le résultat avec `answer MOT`. Vous avez cinq essais.
 
+#### Pendu
+
+```text
+cd ~/games/arcade
+hangman.run
+guess A
+```
+
+Le jeu choisit au hasard parmi 30 mots français; proposez une lettre à la fois avec `guess LETTRE`. Les lettres déjà proposées ne coûtent pas d'essai. Le dessin progresse après chaque erreur; six erreurs font perdre la partie, et trouver toutes les lettres fait gagner. Pendant la partie, seules `guess LETTRE` et `man COMMANDE` sont acceptées. `Échap` quitte.
+
 #### Mémoire sonore
 
 ```text
@@ -222,7 +233,7 @@ cd ~/games/arcade
 tetris.run
 ```
 
-Les pièces tombent automatiquement. Utilisez les flèches gauche/droite pour les déplacer, bas pour accélérer leur descente, haut pour les tourner et Espace pour les lâcher. `P` met en pause et `Échap` quitte. Les lignes complètes rapportent des points.
+Les pièces tombent automatiquement. Utilisez les flèches gauche/droite pour les déplacer, bas pour accélérer leur descente, haut pour les tourner et Espace pour les lâcher. Le fantôme `..` montre la position où la pièce se poserait si elle tombait immédiatement; les blocs actifs et posés restent affichés en `[]`. `P` met en pause et `Échap` quitte. Les lignes complètes rapportent des points.
 
 #### Démineur
 

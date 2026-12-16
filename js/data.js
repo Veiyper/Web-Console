@@ -23,18 +23,18 @@
       ".signal": file("... --- ...\nUn signal faible vient de quelque part sous le plancher."),
       docs: directory({
         "manual.txt": file("MANUEL DU TERMINAL\n\nLe système accepte des commandes locales simulées.\nUtilisez help pour la liste complète.\nUtilisez man NOM pour consulter une commande."),
-        "commands.txt": file("Navigation : ls, cd, pwd, tree, find\nLecture : cat, less, head, tail, grep, wc, stat\nFichiers virtuels : touch, mkdir, rm, rmdir\nJeux : hotcold.run puis guess NOMBRE; hangman.run puis guess LETTRE; cipher.run puis answer MOT; echoes.run puis tones (quatre tons) ou tones 1-4 (un ton précis), et repeat; minesweeper.run puis reveal/flag CASE et man COMMANDE; pong.run puis choisissez un niveau de 1 à 5\nCafé : coffee sert une tasse sur le bureau; drink la retire."),
+        "commands.txt": file("Navigation : ls, cd, pwd, tree, find\nLecture : cat, less, head, tail, grep, wc, stat\nFichiers virtuels : touch, mkdir, rm, rmdir\nJeux : guess pour répondre : NOMBRE pour hotcold, LETTRE pour le pendu, MOT pour cipher, CASE pour le démineur, quatre numéros pour echoes. cipher.run accepte un niveau de 1 à 5; minesweeper.run, de 1 à 3. flag marque une case; tones joue les références; repeat rejoue la séquence; pong.run demande un niveau de 1 à 5.\nCafé : coffee sert une tasse sur le bureau; drink la retire."),
         "logbook.txt": file("03:14 — Le ventilateur ralentit.\n03:15 — Aucun signal détecté.\n03:16 — Quelqu'un a laissé du café près du clavier.")
       }),
       games: directory({
-        "readme.txt": file("Les jeux sont des programmes virtuels.\nEntrez dans un dossier avec cd, puis lancez le fichier par son nom.\n\nArcade : snake.run, tetris.run, hotcold.run, cipher.run, hangman.run, minesweeper.run, pong.run\nPendu : devinez les lettres avec guess LETTRE; six erreurs mettent fin à la partie. guess et man sont les seules commandes acceptées pendant la partie; Échap quitte et le plateau reste visible.\nDémineur : seules reveal CASE, flag CASE et man COMMANDE sont acceptées pendant la partie; Échap quitte. La sortie précédente est remplacée pour garder la grille visible (A1 à H8).\nPong : choisissez le niveau du bot de 1 à 5 au lancement; chaque service part en diagonale et la balle accélère par paliers en repartant à la vitesse 1 après chaque point. Flèches haut/bas ou W/S, P ou Espace pour pause, Échap pour quitter.\nJeu de fréquence : guess NOMBRE\nDéchiffrement : answer MOT\nMémoire sonore : echoes.run lance la partie, tones joue les sons 1 à 4 dans l'ordre; tones 1, tones 2, tones 3 ou tones 4 joue une note précise. repeat permet de répondre."),
+        "readme.txt": file("Les jeux sont des programmes virtuels.\nEntrez dans un dossier avec cd, puis lancez le fichier par son nom.\n\nArcade : snake.run, tetris.run, hotcold.run, cipher.run, hangman.run, minesweeper.run, pong.run, gta6.run\nPendu : guess LETTRE; six erreurs mettent fin à la partie. Seules guess et man sont acceptées; Échap quitte.\nDémineur : minesweeper.run [1|2|3] : 8x8 et 10 mines, 12x12 et 25 mines, ou 16x16 et 50 mines. Niveau 1 par défaut. guess CASE ouvre une case, flag CASE pose un drapeau; reveal reste accepté. man affiche l'aide, Échap quitte.\nPong : choisissez le niveau de 1 à 5 avec guess NOMBRE; flèches haut/bas ou W/S, P ou Espace pour pause, Échap pour quitter.\nJeu de fréquence : guess NOMBRE.\nDéchiffrement : cipher.run [1|2|3|4|5], puis guess MOT; niveau 2 par défaut. Niveau 4 : lettres mélangées; niveau 5 : lettres mélangées et décalées.\nMémoire sonore : guess N N N N pour répondre; tones joue les références et repeat rejoue la séquence."),
         arcade: directory({
           "snake.run": program("snake", "Un serpent, quelques pixels et une mauvaise idée."),
           "tetris.run": program("tetris", "Des blocs tombent depuis un ciel très carré."),
           "hotcold.run": program("hotcold", "Retrouvez la fréquence cachée entre 1 et 50."),
           "cipher.run": program("cipher", "Déchiffrez un mot avant que la mémoire ne s'efface."),
           "hangman.run": program("hangman", "Retrouvez le mot avant que le signal ne s'éteigne."),
-          "minesweeper.run": program("minesweeper", "Démineur 8 × 8, dix mines et cases à repérer."),
+          "minesweeper.run": program("minesweeper", "Démineur à trois niveaux : mines et cases à repérer."),
           "pong.run": program("pong", "Affrontez le processeur au tennis de table."),
           "gta6.run": program("gta6", "Un lancement particulièrement ambitieux.")
         }),
@@ -92,9 +92,9 @@
     ["which", "localise une commande intégrée", "which COMMANDE"],
     ["ping", "simule un test de boucle locale", "ping HÔTE"],
     ["weather", "interroge la météo imaginaire du sous-sol", "weather"],
-    ["guess", "propose un nombre ou une lettre dans un jeu", "guess NOMBRE|LETTRE"],
-    ["answer", "propose un mot au jeu de chiffrement", "answer MOT"],
-    ["reveal", "découvre une case du démineur", "reveal CASE"],
+    ["guess", "propose une réponse au jeu en cours", "guess RÉPONSE"],
+    ["answer", "ancien raccourci de réponse pour cipher", "answer MOT"],
+    ["reveal", "ancien raccourci pour ouvrir une case du démineur", "reveal CASE"],
     ["flag", "pose ou retire un drapeau au démineur", "flag CASE"],
     ["tones", "écoute les sons de référence du jeu audio", "tones [1-4]"],
     ["repeat", "réécoute ou répète la séquence sonore", "repeat [1 2 3 4]"],

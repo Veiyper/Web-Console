@@ -94,16 +94,16 @@ snake.run
 | --- | --- |
 | `snake.run` | Flèches ou `WASD` pour se déplacer, `P` pour mettre en pause, Échap pour quitter. Mangez les `*` et évitez les murs et la queue. |
 | `tetris.run` | Flèches pour déplacer ou tourner, Espace pour lâcher, `P` pour mettre en pause, Échap pour quitter. `..` indique la position d'atterrissage. |
-| `pong.run` | Choisissez un niveau de 1 à 5. Flèches haut/bas ou `W`/`S` pour jouer, `P` ou Espace pour mettre en pause, Échap pour quitter. Premier à cinq points. |
+| `pong.run` | Choisissez un niveau de 1 à 5 avec `guess NOMBRE`. Flèches haut/bas ou `W`/`S` pour jouer, `P` ou Espace pour mettre en pause, Échap pour quitter. Premier à cinq points. |
 | `hangman.run` | `guess LETTRE` propose une lettre. Six erreurs font perdre ; seules `guess` et `man` sont disponibles pendant la partie. Échap quitte. |
-| `minesweeper.run` | Grille de 8 × 8 avec dix mines. `reveal CASE` ouvre une case, `flag CASE` pose ou retire un drapeau ; la première ouverture est sûre. Seules `reveal`, `flag` et `man` sont disponibles pendant la partie. Échap quitte. |
+| `minesweeper.run [1\|2\|3]` | Niveau 1 par défaut : 8 × 8, 10 mines ; niveau 2 : 12 × 12, 25 mines ; niveau 3 : 16 × 16, 50 mines. `guess CASE` ouvre une case, `flag CASE` pose ou retire un drapeau ; la première ouverture est sûre. `reveal` reste accepté. Échap quitte. |
 | `hotcold.run` | Trouvez une fréquence de 1 à 50 avec `guess NOMBRE` en huit essais. |
-| `cipher.run` | Déchiffrez le mot avec `answer MOT` en cinq essais. |
+| `cipher.run [1\|2\|3\|4\|5]` | Déchiffrez avec `guess MOT` : niveaux 1 et 2 (défaut), mot inversé avec indice, sept ou cinq essais ; niveau 3, lettres décalées, trois essais ; niveau 4, lettres mélangées avec indice, cinq essais ; niveau 5, lettres mélangées et décalées, trois essais. Les niveaux 3 et 5 sont sans indice. `answer MOT` reste accepté. |
 | `gta6.run` | Faux lancement humoristique ; un lien mène à la boutique officielle. |
 
 ### Autres jeux
 
-- `~/games/audio/echoes.run` : mémorisez quatre tons et répondez avec `repeat N N N N`. `repeat` rejoue la séquence ; `tones` ou `tones 1` à `tones 4` joue les références. Trois essais ; la séquence s'affiche si le son est coupé.
+- `~/games/audio/echoes.run` : mémorisez quatre tons et répondez avec `guess N N N N`. `repeat` rejoue la séquence ; `repeat N N N N` reste accepté. `tones` ou `tones 1` à `tones 4` joue les références. Trois essais ; la séquence s'affiche si le son est coupé.
 - `~/games/simulations/maze.run` et `orbit.run` : simulations textuelles.
 
 ## Données et tests
@@ -112,7 +112,7 @@ Les commandes et fichiers sont simulés : ils n'accèdent pas aux fichiers de l'
 
 Les fichiers virtuels, l'historique et les parties restent en mémoire. `exit`, `reboot`, l'actualisation ou la fermeture de la page réinitialisent la session.
 
-Pour lancer les tests du disque virtuel et de la complétion, ouvrez `tests/virtual-disk.html` dans le navigateur.
+Pour lancer les tests, ouvrez `tests/virtual-disk.html` ou `tests/game-answers.html` dans le navigateur.
 
 ## Fichiers du projet
 

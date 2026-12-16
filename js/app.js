@@ -184,7 +184,7 @@
 
       function getCommandCompletions(prefix, includePrograms) {
         let names = activeGame && activeGame.type === "minesweeper"
-          ? ["reveal", "flag", "man"]
+          ? ["guess", "reveal", "flag", "man"]
           : commandNames.concat(Object.keys(aliases));
         if (includePrograms && (!activeGame || activeGame.type !== "minesweeper")) {
           const node = getNode(currentPath);
@@ -545,7 +545,8 @@
         }
         if (requested === "guess") {
           appendLine("JEUX", "success");
-          appendLine("  hotcold.run attend un nombre; hangman.run attend une lettre.");
+          appendLine("  Fréquence : guess NOMBRE ; pendu : guess LETTRE ; chiffrement : guess MOT.");
+          appendLine("  Démineur : guess CASE ; mémoire sonore : guess N N N N.");
         }
         if (requested === "tones") {
           appendLine("TONS DE RÉFÉRENCE", "success");
@@ -729,8 +730,9 @@
         appendLine(currentPrompt() + trimmed, "command-line");
 
         if (activeGame && activeGame.type === "pongSetup") {
-          if (/^[1-5]$/.test(trimmed)) startPongMatch(Number(trimmed));
-          else appendLine("Choisissez une difficulté de 1 à 5, ou appuyez sur Échap pour annuler.", "error");
+          const choice = /^(?:guess\s+)?([1-5])$/i.exec(trimmed);
+          if (choice) startPongMatch(Number(choice[1]));
+          else appendLine("Choisissez une difficulté de 1 à 5 avec guess NOMBRE, ou appuyez sur Échap pour annuler.", "error");
           if (workstation.classList.contains("is-live")) appendSpacer();
           return;
         }
@@ -744,11 +746,11 @@
         if (command !== "true") consecutiveTrueCount = 0;
         const handler = handlers[command];
         const allowedGameCommands = fixedBoardGame && fixedBoardGame.type === "minesweeper"
-          ? ["reveal", "flag", "man"]
+          ? ["guess", "reveal", "flag", "man"]
           : ["guess", "man"];
         if (fixedBoardGame && allowedGameCommands.indexOf(command) === -1) {
           const restriction = fixedBoardGame.type === "minesweeper"
-            ? "Pendant le démineur, seules reveal CASE, flag CASE et man COMMANDE sont disponibles. Échap quitte."
+            ? "Pendant le démineur, seules guess CASE, reveal CASE, flag CASE et man COMMANDE sont disponibles. Échap quitte."
             : "Pendant le pendu, seules guess LETTRE et man COMMANDE sont disponibles. Échap quitte.";
           appendLine(restriction, "error");
         } else if (command === "unplug") {
@@ -908,8 +910,13 @@
         activeGame = game;
         placeSnakeFood(game);
         drawSnakeGame(game);
-        game.timer = window.setInterval(function () { advanceSnakeGame(game); }, 160);
+        scheduleSnakeTick(game);
         appendLine("SNAKE — flèches ou WASD pour tourner, P pour pause, Échap pour quitter.", "info");
+      }
+
+      function scheduleSnakeTick(game) {
+        if (game.timer) window.clearInterval(game.timer);
+        game.timer = window.setInterval(function () { advanceSnakeGame(game); }, 160);
       }
 
       function placeSnakeFood(game) {
@@ -1187,7 +1194,13 @@
           if (!direction) return false;
           event.preventDefault();
           const current = game.direction;
-          if (direction.x !== -current.x || direction.y !== -current.y) game.nextDirection = direction;
+          if (!event.repeat &&
+              (direction.x !== current.x || direction.y !== current.y) &&
+              (direction.x !== -current.x || direction.y !== -current.y)) {
+            game.nextDirection = direction;
+            advanceSnakeGame(game);
+            if (activeGame === game) scheduleSnakeTick(game);
+          }
           return true;
         }
 
@@ -1223,26 +1236,33 @@
         else if (game.type === "pong") drawPongGame(game);
       }
 
-      function startMinesweeperGame() {
+      function startMinesweeperGame(difficulty) {
+        const levels = [
+          { width: 8, height: 8, mineCount: 10 },
+          { width: 12, height: 12, mineCount: 25 },
+          { width: 16, height: 16, mineCount: 50 }
+        ];
+        const level = levels[difficulty - 1];
         const game = {
           type: "minesweeper",
-          width: 8,
-          height: 8,
-          mineCount: 10,
-          cells: Array.from({ length: 8 }, function () {
-            return Array.from({ length: 8 }, function () {
+          width: level.width,
+          height: level.height,
+          mineCount: level.mineCount,
+          cells: Array.from({ length: level.height }, function () {
+            return Array.from({ length: level.width }, function () {
               return { mine: false, revealed: false, flagged: false, adjacent: 0 };
             });
           }),
           initialized: false,
           revealedSafe: 0,
-          board: createArcadeBoard("Démineur, grille de huit cases sur huit"),
+          board: createArcadeBoard("Démineur, grille de " + level.width + " cases sur " + level.height),
           instructions: null
         };
         activeGame = game;
         drawMinesweeperGame(game);
-        game.instructions = appendLine("DÉMINEUR — reveal CASE ouvre une case; flag CASE pose ou retire un drapeau; man COMMANDE affiche l'aide. Échap quitte.\n" + randomItem([
-          "Le sol est parfaitement sûr, à dix détails près.",
+        game.instructions = appendLine("DÉMINEUR — niveau " + difficulty + "/3. guess CASE ouvre une case; flag CASE pose ou retire un drapeau; man COMMANDE affiche l'aide. Échap quitte.\n" +
+          "Pour changer de niveau : Échap puis minesweeper.run 1 à 3 (niveau 1 par défaut).\n" + randomItem([
+          "Le sol est parfaitement sûr, à quelques détails près.",
           "La machine a caché les mines. Elle refuse de vous donner un plan.",
           "Ces drapeaux ne garantissent pas une partie de golf tranquille."
         ]), "info");
@@ -1254,7 +1274,9 @@
         }, 0);
         const lines = [
           "DÉMINEUR  MINES " + game.mineCount + "  DRAPEAUX " + flags + "  SÛRES " + game.revealedSafe + "/" + (game.width * game.height - game.mineCount),
-          "     A B C D E F G H",
+          "     " + Array.from({ length: game.width }, function (_, x) {
+            return String.fromCharCode(65 + x);
+          }).join(" "),
           "   +" + "-".repeat(game.width * 2 + 3) + "+"
         ];
         game.cells.forEach(function (row, y) {
@@ -1268,7 +1290,8 @@
         });
         lines.push("   +" + "-".repeat(game.width * 2 + 3) + "+");
         game.board.textContent = lines.join("\n");
-        game.board.setAttribute("aria-label", "Démineur, " + game.revealedSafe + " cases sûres révélées et " + flags + " drapeaux");
+        game.board.setAttribute("aria-label", "Démineur, grille de " + game.width + " sur " + game.height +
+          ", " + game.revealedSafe + " cases sûres révélées et " + flags + " drapeaux");
       }
 
       function initializeMinesweeper(game, safeX, safeY) {
@@ -1299,13 +1322,16 @@
         game.initialized = true;
       }
 
-      function getMinesweeperCoordinate(args) {
-        const match = args.length === 1 ? /^([A-H])([1-8])$/i.exec(args[0]) : null;
-        if (!match) {
-          appendLine("Coordonnée invalide. Utilisez une case de A1 à H8, par exemple reveal B3.", "error");
+      function getMinesweeperCoordinate(game, args) {
+        const match = args.length === 1 ? /^([A-Z])([1-9]\d*)$/i.exec(args[0]) : null;
+        const x = match ? match[1].toUpperCase().charCodeAt(0) - 65 : -1;
+        const y = match ? Number(match[2]) - 1 : -1;
+        if (x < 0 || x >= game.width || y < 0 || y >= game.height) {
+          appendLine("Coordonnée invalide. Utilisez une case de A1 à " +
+            String.fromCharCode(64 + game.width) + game.height + ", par exemple guess B3.", "error");
           return null;
         }
-        return { x: match[1].toUpperCase().charCodeAt(0) - 65, y: Number(match[2]) - 1 };
+        return { x: x, y: y };
       }
 
       function revealMinesweeperCell(args) {
@@ -1314,7 +1340,7 @@
           return;
         }
         const game = activeGame;
-        const position = getMinesweeperCoordinate(args);
+        const position = getMinesweeperCoordinate(game, args);
         if (!position) return;
         const selected = game.cells[position.y][position.x];
         if (selected.flagged || selected.revealed) {
@@ -1367,11 +1393,11 @@
           appendLine("Aucune partie de démineur. Lancez minesweeper.run dans ~/games/arcade.", "info");
           return;
         }
-        const position = getMinesweeperCoordinate(args);
-        if (!position) return;
         const game = activeGame;
+        const position = getMinesweeperCoordinate(game, args);
+        if (!position) return;
         if (!game.initialized) {
-          appendLine("Ouvrez d'abord une case avec reveal; les drapeaux seront disponibles ensuite.", "info");
+          appendLine("Ouvrez d'abord une case avec guess; les drapeaux seront disponibles ensuite.", "info");
           return;
         }
         const cell = game.cells[position.y][position.x];
@@ -1392,7 +1418,7 @@
 
       function startPongGame() {
         activeGame = { type: "pongSetup" };
-        appendLine("PONG — choisissez la difficulté du bot de 1 à 5 : 1 débutant, 2 facile, 3 standard, 4 rapide, 5 expert. Saisissez un chiffre; Échap annule.", "info");
+        appendLine("PONG — choisissez la difficulté du bot de 1 à 5 : 1 débutant, 2 facile, 3 standard, 4 rapide, 5 expert. Utilisez guess NOMBRE; Échap annule.", "info");
         appendLine(randomItem([
           "Le processeur a déjà réservé la meilleure raquette.",
           "L'adversaire s'échauffe en calculant des carrés.",
@@ -1803,12 +1829,28 @@
             guessHangmanLetter(args);
             return;
           }
+          if (activeGame && activeGame.type === "minesweeper") {
+            revealMinesweeperCell(args);
+            return;
+          }
+          if (activeGame && activeGame.type === "cipher") {
+            handlers.answer(args);
+            return;
+          }
+          if (activeGame && activeGame.type === "echoes") {
+            if (!args.length) {
+              appendLine("Utilisation : guess N N N N (quatre numéros entre 1 et 4)", "error");
+              return;
+            }
+            handlers.repeat(args);
+            return;
+          }
           if (!activeGame || activeGame.type !== "hotcold") {
-            appendLine("Aucune fréquence à deviner. Lancez hotcold.run dans ~/games/arcade.", "info");
+            appendLine("Aucun jeu de devinettes en cours. Lancez un jeu dans ~/games.", "info");
             return;
           }
           const value = Number(args[0]);
-          if (!Number.isInteger(value) || value < 1 || value > 50) {
+          if (args.length !== 1 || !Number.isInteger(value) || value < 1 || value > 50) {
             appendLine("Proposez un entier entre 1 et 50 : guess NOMBRE", "error");
             return;
           }
@@ -1833,18 +1875,18 @@
           }
           const answer = args.join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
           if (!answer) {
-            appendLine("Utilisation : answer MOT", "error");
+            appendLine("Utilisation : guess MOT", "error");
             return;
           }
           activeGame.attempts++;
           if (answer === activeGame.word.toLowerCase()) {
             appendLine("Déchiffré : " + activeGame.word + ". La machine retrouve un peu de confiance.", "success");
             activeGame = null;
-          } else if (activeGame.attempts >= 5) {
+          } else if (activeGame.attempts >= activeGame.maxAttempts) {
             appendLine("La mémoire s'efface. Le mot était « " + activeGame.word + " ». Même le ventilateur avait oublié.", "info");
             activeGame = null;
           } else {
-            appendLine("Ce n'est pas le mot. Le signal résiste (" + activeGame.attempts + "/5).", "error");
+            appendLine("Ce n'est pas le mot. Le signal résiste (" + activeGame.attempts + "/" + activeGame.maxAttempts + ").", "error");
           }
         },
         reveal: function (args) { revealMinesweeperCell(args); },
@@ -1891,7 +1933,7 @@
           if (answer.length !== activeGame.sequence.length || answer.some(function (note) {
             return !Number.isInteger(note) || note < 1 || note > 4;
           })) {
-            appendLine("Utilisation : repeat N N N N (quatre numéros entre 1 et 4)", "error");
+            appendLine("Utilisation : guess N N N N (quatre numéros entre 1 et 4)", "error");
             return;
           }
           activeGame.attempts++;
@@ -2080,6 +2122,34 @@
         exit: function () { powerOff(); }
       };
 
+      function shuffleCipherWord(word) {
+        const letters = word.split("");
+        for (let i = letters.length - 1; i > 0; i--) {
+          const index = Math.floor(Math.random() * (i + 1));
+          [letters[i], letters[index]] = [letters[index], letters[i]];
+        }
+        const shuffled = letters.join("");
+        const reversed = word.split("").reverse().join("");
+        if (shuffled !== word && shuffled !== reversed) return shuffled;
+        let fallback = word;
+        for (let i = 0; i < word.length; i++) {
+          for (let j = i + 1; j < word.length; j++) {
+            const candidate = word.split("");
+            [candidate[i], candidate[j]] = [candidate[j], candidate[i]];
+            const mixed = candidate.join("");
+            if (mixed !== word && mixed !== reversed) return mixed;
+            if (mixed !== word) fallback = mixed;
+          }
+        }
+        return fallback;
+      }
+
+      function shiftCipherWord(word) {
+        return word.replace(/[A-Z]/g, function (letter) {
+          return String.fromCharCode((letter.charCodeAt(0) - 65 + 1) % 26 + 65);
+        });
+      }
+
       const programHandlers = {
         echoes: function () {
           activeGame = {
@@ -2091,7 +2161,7 @@
           if (soundEnabled) audioEngine.playEchoSequence(activeGame.sequence);
           else appendLine("Audio coupé; la séquence est : " + activeGame.sequence.join(" "), "info");
           appendLine("Tons de référence : tones joue les quatre notes; tones 1 à 4 joue une note précise.", "info");
-          appendLine("Répétez avec repeat N N N N. repeat seul rejoue les tons.", "success");
+          appendLine("Répondez avec guess N N N N. repeat seul rejoue les tons.", "success");
         },
         maze: function () {
           appendLines(["+-----+---+", "|     |   |", "| --- | | |", "|   |   | |", "+---+---+ +", "    |     |", "+---+-----+"]);
@@ -2150,8 +2220,12 @@
         tetris: function () {
           startTetrisGame();
         },
-        minesweeper: function () {
-          startMinesweeperGame();
+        minesweeper: function (args) {
+          if (args.length > 1 || (args.length === 1 && !/^[1-3]$/.test(args[0]))) {
+            appendLine("Utilisation : minesweeper.run [1|2|3]", "error");
+            return;
+          }
+          startMinesweeperGame(args.length ? Number(args[0]) : 1);
         },
         hangman: function () {
           startHangmanGame();
@@ -2165,17 +2239,52 @@
           appendLine("La machine chauffe ou refroidit vos pistes. Huit essais avant l'amnésie.", "info");
           appendLine("Jouez avec : guess NOMBRE", "success");
         },
-        cipher: function () {
+        cipher: function (args) {
+          if (args.length > 1 || (args.length === 1 && !/^[1-5]$/.test(args[0]))) {
+            appendLine("Utilisation : cipher.run [1|2|3|4|5]", "error");
+            return;
+          }
+          const difficulty = args.length ? Number(args[0]) : 2;
           const puzzles = [
             { word: "PHOSPHORE", clue: "La matière qui donne au texte son humeur nocturne." },
             { word: "VENTILATEUR", clue: "La pièce qui travaille sans jamais demander de pause." },
-            { word: "CATHODIQUE", clue: "La forme d'écran qui pèse autant qu'un petit meuble." }
+            { word: "CATHODIQUE", clue: "La forme d'écran qui pèse autant qu'un petit meuble." },
+            { word: "CLAVIER", clue: "Le tableau de touches qui reçoit vos commandes." },
+            { word: "CASSETTE", clue: "Une bande magnétique rangée dans un boîtier." },
+            { word: "MEMOIRE", clue: "Elle conserve les informations de la machine." },
+            { word: "DISQUETTE", clue: "Un petit support souple pour transporter des fichiers." },
+            { word: "TERMINAL", clue: "L'interface où vous saisissez vos commandes." },
+            { word: "CIRCUIT", clue: "Un chemin par lequel circule le courant électrique." },
+            { word: "TRANSISTOR", clue: "Un composant qui peut amplifier ou commuter un signal." },
+            { word: "MICROPROCESSEUR", clue: "La puce qui exécute les instructions de la machine." },
+            { word: "MONITEUR", clue: "Un autre nom pour l'écran de l'ordinateur." },
+            { word: "MAGNETIQUE", clue: "Qualifie la bande qui conserve les données d'une cassette." },
+            { word: "CARTOUCHE", clue: "Un boîtier contenant un jeu pour certaines consoles." },
+            { word: "IMPRIMANTE", clue: "Elle transforme les documents numériques en feuilles de papier." },
+            { word: "JOYSTICK", clue: "Un manche utilisé pour diriger les jeux d'arcade." },
+            { word: "MODEM", clue: "Il permettait de transmettre des données par la ligne téléphonique." },
+            { word: "MANETTE", clue: "On la tient en main pour contrôler un jeu vidéo." },
+            { word: "ARCHIVE", clue: "Un ensemble de fichiers conservés pour plus tard." },
+            { word: "PIXEL", clue: "Un minuscule point de l'écran." }
           ];
-          const puzzle = puzzles[Math.floor(Math.random() * puzzles.length)];
-          activeGame = { type: "cipher", word: puzzle.word, attempts: 0 };
-          appendLine("SIGNAL RETOURNÉ — " + puzzle.word.split("").reverse().join(""));
-          appendLine("Indice : " + puzzle.clue, "info");
-          appendLine("Cinq essais avant que la mémoire ne s'efface : answer MOT", "success");
+          const puzzle = randomItem(puzzles);
+          const maxAttempts = [0, 7, 5, 3, 5, 3][difficulty];
+          activeGame = { type: "cipher", word: puzzle.word, attempts: 0, maxAttempts: maxAttempts };
+          if (difficulty <= 2) {
+            appendLine("SIGNAL RETOURNÉ — " + puzzle.word.split("").reverse().join(""));
+            appendLine("Indice : " + puzzle.clue, "info");
+          } else if (difficulty === 3) {
+            appendLine("SIGNAL CHIFFRÉ — " + shiftCipherWord(puzzle.word));
+            appendLine("Chaque lettre a été décalée d'un rang dans l'alphabet (A devient B, Z devient A).", "info");
+          } else if (difficulty === 4) {
+            appendLine("SIGNAL MÉLANGÉ — " + shuffleCipherWord(puzzle.word));
+            appendLine("Indice : " + puzzle.clue, "info");
+          } else {
+            appendLine("SIGNAL MÉLANGÉ ET CHIFFRÉ — " + shiftCipherWord(shuffleCipherWord(puzzle.word)));
+            appendLine("Les lettres sont mélangées puis décalées d'un rang (A devient B, Z devient A).", "info");
+          }
+          appendLine("Niveau " + difficulty + "/5 — " + maxAttempts + " essais. Répondez avec guess MOT.", "success");
+          appendLine("Choisissez un niveau avec cipher.run 1 à 5 ; sans argument, niveau 2.", "info");
         }
       };
 

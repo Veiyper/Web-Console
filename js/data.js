@@ -53,6 +53,7 @@
   const commandCatalog = [
     ["help", "affiche les commandes disponibles", "help [commande]"],
     ["man", "ouvre le manuel d'une commande", "man COMMANDE"],
+    ["about", "présente le projet et son dépôt GitHub", "about"],
     ["ls", "liste les fichiers et dossiers", "ls [-la] [CHEMIN]"],
     ["cd", "change de dossier", "cd [CHEMIN]"],
     ["pwd", "affiche le chemin courant", "pwd [-P]"],

@@ -354,6 +354,15 @@
         scrollToBottom();
       }
 
+      function createExternalLink(url, label) {
+        const link = document.createElement("a");
+        link.href = url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = label;
+        return link;
+      }
+
       function updateCommandMirror() {
         commandMirror.replaceChildren();
         if (!consoleFrame.classList.contains("crt-mode")) return;
@@ -1552,6 +1561,12 @@
       const handlers = {
         help: function (args) { showHelp(args[0]); },
         man: function (args) { args[0] ? manual(args[0]) : appendLine("Utilisation : man COMMANDE", "error"); },
+        about: function () {
+          appendLine("VESPER — une console rétro interactive dans votre navigateur.", "success");
+          appendLine("Explorez un terminal et ses fichiers virtuels, des jeux et un écran CRT avec effets sonores.");
+          const projectUrl = "https://github.com/Veiyper/Web-Console";
+          appendLine("Projet GitHub : ").appendChild(createExternalLink(projectUrl, projectUrl));
+        },
         ls: function (args) { listDirectory(args); },
         cd: function (args) {
           const next = !args[0] ? [] : args[0] === "-" ? previousPath.slice() : resolvePath(args[0]);
@@ -2122,12 +2137,10 @@
               "la voiture a démarré, mais les graphismes attendent encore le bus.",
               "le téléchargement est presque terminé. Il reste environ une éternité."
             ]) + "\n";
-            const link = document.createElement("a");
-            link.href = "https://store.rockstargames.com/game/buy-gta-vi";
-            link.target = "_blank";
-            link.rel = "noopener noreferrer";
-            link.textContent = "Voir le vrai jeu sur le Rockstar Store";
-            status.appendChild(link);
+            status.appendChild(createExternalLink(
+              "https://store.rockstargames.com/game/buy-gta-vi",
+              "Voir le vrai jeu sur le Rockstar Store"
+            ));
             if (terminalWasAtBottom) scrollToBottom();
           }, 3500);
         },
@@ -2609,7 +2622,7 @@
           if (historyIndex < history.length) historyIndex++;
           input.value = history[historyIndex] || "";
           refreshMirror = true;
-        } else if (event.key === "Tab") {
+        } else if (event.key === "Tab" && !event.shiftKey) {
           event.preventDefault();
           refreshMirror = completeInput();
         }

@@ -33,6 +33,7 @@ Raccourcis clavier :
 
 - Flèche haut / bas : parcourir l'historique des commandes.
 - Tab : complète une commande, une option ou un chemin virtuel selon le contexte, avec un clic de touche si le son est activé. Cela fonctionne notamment avec `cd`, `pushd`, `ls`, `tree`, `cat`, `grep`, `rm` et les autres commandes de fichiers. Les noms de programmes `.run` du dossier courant peuvent aussi être complétés.
+- Maj + Tab : accéder au lien précédent dans le terminal, lorsqu'il y en a un.
 - Si plusieurs choix correspondent, Tab affiche la liste dans le terminal; si possible, la partie commune est complétée. Une complétion unique ajoute `/` après un dossier et une espace après un fichier ou une commande.
 - `?` : raccourci de `help`.
 - `cls` : raccourci de `clear`.
@@ -127,6 +128,7 @@ Le terminal ne fournit pas d'éditeur de texte ni de redirection vers un fichier
 
 | Commande | Fonction et exemple |
 | --- | --- |
+| `about` | Présente brièvement Vesper et affiche un lien vers son dépôt GitHub. |
 | `weather` | Donne une météo imaginaire du sous-sol. |
 | `diagnostics` | Lance un autotest humoristique de la mémoire, du phosphore, du ventilateur, du réseau et du café. |
 | `color` | Affiche la couleur actuelle et les choix disponibles. `color bleu` ou `color #80b9ed` colore le texte et, en mode classique, le cadre, les bandes et la barre de défilement. `color reset` restaure le style initial. Les noms vert, ambre, orange, bleu, cyan, violet, rouge, rose et blanc sont proposés; leurs alias anglais et les codes `#RGB` et `#RRGGBB` restent acceptés. La couleur est réinitialisée à l'extinction ou au redémarrage. |

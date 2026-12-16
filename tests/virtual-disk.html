@@ -57,6 +57,16 @@
         check(complete("hel").value === "help ", "La complétion des commandes doit rester disponible.");
         check(complete("cd ~/games/ar").value === "cd ~/games/arcade/", "La complétion des chemins doit rester disponible.");
 
+        check(complete("abo").value === "about ", "Tab doit compléter la commande about.");
+        check(run("about").includes("console rétro interactive"), "about doit présenter le projet.");
+        const aboutLink = doc.querySelector('#output a[href="https://github.com/Veiyper/Web-Console"]');
+        check(aboutLink && aboutLink.target === "_blank" && aboutLink.rel.includes("noopener"), "about doit afficher le lien GitHub.");
+        check(run("man about").includes("présente le projet"), "about doit être présent dans le manuel.");
+        check(run("which about").includes("/bin/about"), "about doit être reconnu comme commande intégrée.");
+        const backTab = new app.KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true });
+        doc.getElementById("command-input").dispatchEvent(backTab);
+        check(!backTab.defaultPrevented, "Maj + Tab doit permettre de revenir vers les liens.");
+
         const topbar = doc.querySelector(".topbar");
         const statusbar = doc.querySelector(".statusbar");
         const terminal = doc.getElementById("terminal");

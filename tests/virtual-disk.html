@@ -118,8 +118,10 @@
         check(run("mkdir simple").includes("existe déjà"), "mkdir doit signaler un dossier existant.");
         check(run("mkdir absent/enfant").includes("parent introuvable"), "mkdir doit signaler un parent manquant.");
         check(run("mkdir -p projets/demo/nested/note.txt/enfant").includes("impossible de créer"), "mkdir -p doit refuser un fichier comme parent.");
+        check(typeof app.VesperReadme === "string" && app.VesperReadme.includes("# Vesper"), "Le guide virtuel doit être chargé.");
+        check(run("cat ~/readme.txt").includes(app.VesperReadme), "Le guide doit être consultable depuis le disque virtuel.");
         run("touch readme.txt");
-        check(run("cat readme.txt").includes("VESPER"), "touch ne doit pas effacer un fichier existant.");
+        check(run("cat readme.txt").includes(app.VesperReadme), "touch ne doit pas effacer le guide.");
         check(run("ls ~/games/arcade").includes("gta6.run"), "Le programme gta6.run est absent du disque virtuel.");
         check(run("~/games/arcade/gta6.run").includes("GTA   VI"), "Le faux lancement ne s'affiche pas.");
         await new Promise(function (resolve) { setTimeout(resolve, 3700); });

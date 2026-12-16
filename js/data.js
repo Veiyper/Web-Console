@@ -1,6 +1,10 @@
 (function () {
   "use strict";
 
+  if (typeof window.VesperReadme !== "string") {
+    throw new Error("Le guide virtuel est absent. Vérifiez le chargement de js/readme.js.");
+  }
+
   function file(content) {
     return { type: "file", content: content, modified: new Date() };
   }
@@ -15,7 +19,7 @@
 
   function createVirtualDisk() {
     return directory({
-      "readme.txt": file("VESPER\nA machine for quiet nights.\nTapez « help » pour explorer le système."),
+      "readme.txt": file(window.VesperReadme),
       ".signal": file("... --- ...\nUn signal faible vient de quelque part sous le plancher."),
       docs: directory({
         "manual.txt": file("MANUEL DU TERMINAL\n\nLe système accepte des commandes locales simulées.\nUtilisez help pour la liste complète.\nUtilisez man NOM pour consulter une commande."),

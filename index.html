@@ -23,6 +23,121 @@
     </div>
   </section>
 
+  <aside class="crt-power-event" id="crt-power-event" hidden aria-hidden="true">
+    <div class="crt-power-ground-glow" aria-hidden="true"></div>
+    <svg class="crt-power-cable" id="crt-power-cable" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="crt-power-cable-light" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#090b0c"></stop>
+          <stop offset=".68" stop-color="#111618"></stop>
+          <stop offset="1" stop-color="#303a3e"></stop>
+        </linearGradient>
+        <linearGradient id="crt-power-cable-glow" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#46545b" stop-opacity="0"></stop>
+          <stop offset=".72" stop-color="#617984" stop-opacity=".05"></stop>
+          <stop offset="1" stop-color="#91aebb" stop-opacity=".24"></stop>
+        </linearGradient>
+        <linearGradient id="crt-power-cable-highlight-light" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#82929a" stop-opacity="0"></stop>
+          <stop offset=".76" stop-color="#82929a" stop-opacity=".025"></stop>
+          <stop offset="1" stop-color="#a1b4bc" stop-opacity=".2"></stop>
+        </linearGradient>
+      </defs>
+      <path class="crt-power-cable-glow" id="crt-power-cable-glow-path"></path>
+      <path class="crt-power-cable-shadow" id="crt-power-cable-shadow"></path>
+      <path class="crt-power-cable-core" id="crt-power-cable-core"></path>
+      <path class="crt-power-cable-highlight" id="crt-power-cable-highlight"></path>
+      <g class="crt-power-port" id="crt-power-port">
+        <ellipse cx="-7" cy="0" rx="10" ry="12" fill="#050607" stroke="#42494c" stroke-opacity=".62" stroke-width="1.2"></ellipse>
+        <ellipse cx="-7" cy="0" rx="6" ry="8" fill="#101416" stroke="#202628"></ellipse>
+        <path d="M-13-6v12m4-13v14m4-12v10" stroke="#687074" stroke-opacity=".24" stroke-width=".8"></path>
+      </g>
+    </svg>
+    <div class="crt-wall-socket" id="crt-wall-socket" aria-hidden="true">
+      <svg viewBox="0 0 78 104" focusable="false">
+        <defs>
+          <linearGradient id="socket-plate" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#424a4e"></stop>
+            <stop offset=".38" stop-color="#252c30"></stop>
+            <stop offset="1" stop-color="#101518"></stop>
+          </linearGradient>
+          <linearGradient id="socket-bevel" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#555d61"></stop>
+            <stop offset=".25" stop-color="#303639"></stop>
+            <stop offset="1" stop-color="#131719"></stop>
+          </linearGradient>
+        </defs>
+        <rect x="10" y="7" width="58" height="92" rx="10" fill="#030506" opacity=".92"></rect>
+        <path d="M63 9h5v82l-5 5z" fill="#080a0b" stroke="#050607"></path>
+        <path d="M12 9h54v84l-5 5H17l-5-5z" fill="#0a0d0f" stroke="#050708" stroke-width="2"></path>
+        <rect x="9" y="4" width="56" height="88" rx="9" fill="url(#socket-bevel)" stroke="#4b5357" stroke-opacity=".42"></rect>
+        <path d="M14 10h44q3 0 3 4v68l-5 5H18l-4-4z" fill="url(#socket-plate)" stroke="#0a0d0f" stroke-width="1.5"></path>
+        <path d="M18 14h37" stroke="#a3aaac" stroke-opacity=".12"></path>
+        <path d="M60 18v59" stroke="#080b0c" stroke-opacity=".8" stroke-width="2"></path>
+        <circle cx="20" cy="16" r="2" fill="#111619" stroke="#687175" stroke-opacity=".3"></circle>
+        <path d="M19 16h2m-1-1v2" stroke="#899194" stroke-opacity=".24" stroke-width=".5"></path>
+        <circle cx="54" cy="84" r="2" fill="#111619" stroke="#687175" stroke-opacity=".25"></circle>
+        <path d="M30 42c-3 0-4 3-4 8v5c0 5 2 7 4 7s4-2 4-7v-5c0-5-1-8-4-8z" fill="#030405" stroke="#596064" stroke-opacity=".18"></path>
+        <path d="M46 42c-3 0-4 3-4 8v5c0 5 2 7 4 7s4-2 4-7v-5c0-5-1-8-4-8z" fill="#030405" stroke="#596064" stroke-opacity=".18"></path>
+        <path d="M28 46v8m16-8v8" stroke="#121719" stroke-width="1"></path>
+      </svg>
+    </div>
+    <div class="crt-loose-plug-visual" id="crt-loose-plug-visual" aria-hidden="true">
+      <svg viewBox="0 0 78 112" focusable="false">
+        <defs>
+          <linearGradient id="plug-shell" x1="0" y1="0" x2="1" y2=".15">
+            <stop offset="0" stop-color="#101518"></stop>
+            <stop offset=".18" stop-color="#30383c"></stop>
+            <stop offset=".42" stop-color="#202629"></stop>
+            <stop offset=".73" stop-color="#151a1d"></stop>
+            <stop offset="1" stop-color="#080b0d"></stop>
+          </linearGradient>
+          <linearGradient id="plug-rim" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#596166"></stop>
+            <stop offset=".12" stop-color="#30373b"></stop>
+            <stop offset=".7" stop-color="#171c1f"></stop>
+            <stop offset="1" stop-color="#090c0e"></stop>
+          </linearGradient>
+          <linearGradient id="plug-side" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#1b2124"></stop>
+            <stop offset="1" stop-color="#090c0e"></stop>
+          </linearGradient>
+          <linearGradient id="plug-metal" x1="0" y1="0" x2="1" y2=".2">
+            <stop offset="0" stop-color="#384145"></stop>
+            <stop offset=".35" stop-color="#737b7f"></stop>
+            <stop offset=".62" stop-color="#444c50"></stop>
+            <stop offset="1" stop-color="#252b2e"></stop>
+          </linearGradient>
+          <radialGradient id="plug-glow">
+            <stop offset="0" stop-color="#8ba8bb" stop-opacity=".14"></stop>
+            <stop offset=".48" stop-color="#8ba8bb" stop-opacity=".05"></stop>
+            <stop offset="1" stop-color="#8ba8bb" stop-opacity="0"></stop>
+          </radialGradient>
+        </defs>
+        <ellipse cx="39" cy="96" rx="17" ry="6" fill="url(#plug-glow)"></ellipse>
+        <ellipse cx="40" cy="80" rx="21" ry="7" fill="#020304" opacity=".9"></ellipse>
+        <path d="M39 0v19" fill="none" stroke="#030405" stroke-width="10" stroke-linecap="round"></path>
+        <path d="M39 0v18" fill="none" stroke="#1b2022" stroke-width="6" stroke-linecap="round"></path>
+        <path d="M37 1v12" fill="none" stroke="#656d70" stroke-opacity=".22" stroke-width="1" stroke-linecap="round"></path>
+        <circle id="crt-plug-cable-anchor" cx="39" cy="2" r="1" fill="#fff" opacity="0" pointer-events="none"></circle>
+        <path d="M18 23 25 15h25l16 8v45L54 84l-7-4H31l-11-8-4-8z" fill="#030405" stroke="#07090a" stroke-width="2" transform="translate(3 4)"></path>
+        <path d="M50 14 66 22v45L54 84l-9-6V23z" fill="url(#plug-side)" stroke="#454c4f" stroke-opacity=".38" stroke-width="1"></path>
+        <path d="M57 25v38m3-35v32" fill="none" stroke="#747c7f" stroke-opacity=".12" stroke-width=".8"></path>
+        <path d="M20 22 26 15h25q5 0 7 6v44q0 7-7 12l-5 3H31q-7 0-11-7l-3-7V28q0-4 3-6z" fill="url(#plug-rim)" stroke="#62696c" stroke-opacity=".46" stroke-width="1"></path>
+        <path d="M24 23 29 18h20q4 0 5 5v39q0 6-5 10l-4 3H32q-5 0-7-6l-2-5V28q0-3 1-5z" fill="url(#plug-shell)" stroke="#0b0e10"></path>
+        <path d="M28 23v35q0 7 5 10" fill="none" stroke="#92999b" stroke-opacity=".2" stroke-width="1.4" stroke-linecap="round"></path>
+        <path d="M25 25v34" fill="none" stroke="#050708" stroke-opacity=".7" stroke-width="1.2"></path>
+        <path d="M29 70h20" stroke="#090c0e" stroke-width="3"></path>
+        <path d="M29 70c0-2 2-3 4-3h2v24c0 4-5 4-5 0zM44 67h3c3 0 4 1 4 4v20c0 4-5 4-5 0z" fill="url(#plug-metal)" stroke="#151a1c" stroke-width="1"></path>
+        <path d="M31 87v4c0 2 2 2 2 0v-4m13 0v4c0 2 2 2 2 0v-4" fill="none" stroke="#abb0b1" stroke-opacity=".22" stroke-width=".8"></path>
+      </svg>
+    </div>
+  </aside>
+  <aside class="crt-power-controls" id="crt-power-controls" hidden aria-label="Alimentation CRT débranchée">
+    <button class="crt-loose-plug" id="crt-loose-plug" type="button" aria-label="Prise débranchée. Faites-la glisser vers la prise murale pour rallumer l'écran, ou déplacez-la avec les flèches du clavier."></button>
+    <span class="crt-power-message" id="crt-power-message" role="status" aria-live="polite"></span>
+  </aside>
+
   <div class="workstation" id="workstation" aria-hidden="true">
     <div class="coffee-cup" aria-hidden="true">
       <svg viewBox="0 0 140 140" focusable="false">

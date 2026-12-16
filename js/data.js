@@ -93,7 +93,8 @@
     ["tones", "écoute les sons de référence du jeu audio", "tones [1-4]"],
     ["repeat", "réécoute ou répète la séquence sonore", "repeat [1 2 3 4]"],
     ["diagnostics", "lance l'autotest de la machine", "diagnostics"],
-    ["crt", "affiche l'état visuel et sonore", "crt"],
+    ["sound", "affiche ou modifie l'état du son", "sound [true|false]"],
+    ["crt", "affiche ou modifie le mode d'affichage", "crt [true|false]"],
     ["whitenoise", "affiche la neige télévisuelle en mode CRT", "whitenoise"],
     ["fortune", "tire une maxime de la machine", "fortune"],
     ["coffee", "prépare un café ASCII et pose une tasse à gauche de l'écran", "coffee"],
@@ -101,7 +102,7 @@
     ["cowsay", "fait parler une vache de pixels", "cowsay TEXTE"],
     ["matrix", "déclenche une pluie de caractères", "matrix"],
     ["sudo", "demande des privilèges administrateur", "sudo COMMANDE"],
-    ["true", "renvoie un succès silencieux (5 fois de suite : mire TV)", "true"],
+    ["true", "renvoie un succès silencieux", "true"],
     ["false", "renvoie un échec simulé", "false"],
     ["reboot", "redémarre la session virtuelle", "reboot"],
     ["exit", "termine la démo de session", "exit"]

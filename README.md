@@ -13,7 +13,8 @@ Un bref son électronique et un souffle de ventilateur qui s'atténue accompagne
 | Élément | Fonction |
 | --- | --- |
 | `SON : ON/OFF` | Active ou coupe les clics de frappe et les sons des jeux. Le bourdonnement grave ne joue qu'en mode CRT. |
-| `CRT : ON/OFF` | Déplace latéralement la vue classique hors champ, puis fait entrer le moniteur CRT dans le cadre. Le mode CRT ajoute le verre bombé, le phosphore vert, les reflets, le vignettage et le balayage. La lumière projetée au sol scintille discrètement et s'intensifie avec les mires lumineuses. À l'extinction, l'image se réduit en ligne lumineuse puis en point. |
+| `CRT : ON/OFF` | Déplace latéralement la vue classique hors champ, puis fait entrer le moniteur CRT dans le cadre. Le mode CRT ajoute le verre bombé, le phosphore vert, les reflets, le vignettage et le balayage. Lors de l'événement de débranchement, une faible lueur reste concentrée près de la fiche, sans halo sur la prise murale. À l'extinction, l'image se réduit en ligne lumineuse puis en point. |
+| Événement CRT aléatoire | Une fois par session CRT, l'écran peut se débrancher après un délai aléatoire, hors des parties en cours. Faites glisser la fiche vers la prise murale pour reprendre la même session; au clavier, déplacez-la avec les flèches. |
 | Boutons en bas du moniteur CRT | Le bouton gauche quitte la session et éteint la machine; celui de droite active ou coupe le son. |
 | `EFFACER` | Efface le texte affiché, sans supprimer les fichiers virtuels ni l'historique. |
 | Zone du terminal | Saisissez les commandes ici. Le défilement se fait dans le terminal, pas sur la page. |
@@ -124,15 +125,16 @@ Le terminal ne fournit pas d'éditeur de texte ni de redirection vers un fichier
 | --- | --- |
 | `weather` | Donne une météo imaginaire du sous-sol. |
 | `diagnostics` | Lance un autotest humoristique de la mémoire, du phosphore, du ventilateur, du réseau et du café. |
-| `crt` | Affiche l'état du mode CRT et du son. |
+| `sound` | Affiche l'état du son. `sound true` active les effets audio; `sound false` les coupe. |
+| `crt` | Affiche l'état du mode CRT et du son. `crt true` active le mode CRT; `crt false` revient à l'affichage classique. |
 | `whitenoise` | En mode CRT avec le son activé, affiche des grains noirs et blancs régénérés aléatoirement sur l'écran et joue du bruit blanc jusqu'à la prochaine touche. |
 | `fortune` | Tire une maxime aléatoire de la machine. |
-| `coffee` | Affiche un café ASCII et pose une tasse décorative à gauche de l'écran; en mode CRT, une tasse en céramique blanche avec anse, reflets et ombre apparaît juste derrière le moniteur. |
+| `coffee` | Affiche un café ASCII et pose une tasse décorative à gauche de l'écran; elle reste derrière le moniteur ou l'écran en mode CRT, sans passer devant le terminal. |
 | `drink` | Boit le café et retire la tasse du décor. |
 | `cowsay TEXTE` | Fait afficher un message par une vache ASCII. Exemple : `cowsay "bonjour Vesper"`. |
 | `matrix` | Affiche un court flux de caractères mystérieux. |
 | `sudo COMMANDE` | Simule une demande de privilèges; l'accès normal est refusé. |
-| `true` | Renvoie un succès silencieux; cinq appels consécutifs affichent une mire pendant quelques secondes. |
+| `true` | Renvoie un succès silencieux. |
 | `false` | Affiche un code de sortie simulé égal à 1. |
 
 Les réponses de `matrix`, `weather`, `diagnostics`, `coffee`, `ping`, `knock` et des mini-jeux changent aléatoirement. `matrix` affiche un flux de caractères suivi d'une réplique aléatoire; les autres commandes ont aussi des commentaires contextuels. Quelques secrets ne sont pas listés par `help` : essayez `knock` et `sudo make me a sandwich`. `fortune` a plusieurs maximes en réserve.

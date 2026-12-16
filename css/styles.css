@@ -29,6 +29,135 @@
       letter-spacing: .01em;
     }
 
+    .crt-power-event,
+    .crt-power-controls {
+      --crt-power-event-right: clamp(12px, calc(50vw - 585px), 480px);
+    }
+
+    .crt-power-event {
+      position: fixed;
+      z-index: 0;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .crt-power-event[hidden] { display: none; }
+
+    .crt-power-controls {
+      position: fixed;
+      z-index: 2;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .crt-power-controls[hidden] { display: none; }
+
+    .crt-power-ground-glow {
+      position: absolute;
+      right: calc(var(--crt-power-event-right) + 75px);
+      bottom: 0;
+      width: 100px;
+      height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(102, 139, 158, .12), rgba(75, 105, 121, .045) 42%, transparent 76%);
+      filter: blur(7px);
+      opacity: .34;
+      transform: perspective(220px) rotateX(58deg);
+      transform-origin: center bottom;
+    }
+
+    .crt-power-cable {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .9));
+    }
+
+    .crt-power-cable-glow,
+    .crt-power-cable path {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .crt-power-cable-glow { stroke: url("#crt-power-cable-glow"); stroke-width: 13px; filter: blur(3px); }
+    .crt-power-cable-shadow { stroke: #030405; stroke-width: 12px; }
+    .crt-power-cable-core { stroke: url("#crt-power-cable-light"); stroke-width: 7px; }
+    .crt-power-cable-highlight { stroke: url("#crt-power-cable-highlight-light"); stroke-width: 1.2px; }
+
+    .crt-wall-socket,
+    .crt-loose-plug-visual {
+      position: absolute;
+      right: var(--crt-power-event-right);
+      pointer-events: none;
+    }
+
+    .crt-wall-socket {
+      bottom: clamp(60px, 6vh, 76px);
+      width: 78px;
+      height: 104px;
+      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .76));
+    }
+
+    .crt-wall-socket svg,
+    .crt-loose-plug-visual svg { display: block; width: 100%; height: 100%; }
+
+    .crt-wall-socket svg {
+      transform: perspective(260px) rotateY(-12deg) rotateX(4deg);
+      transform-origin: 50% 55%;
+    }
+
+    .crt-loose-plug-visual,
+    .crt-loose-plug {
+      right: calc(var(--crt-power-event-right) + 86px);
+      bottom: clamp(26px, 4vh, 42px);
+      width: 78px;
+      height: 112px;
+      transform: translate(var(--drag-x, 0px), var(--drag-y, 0px));
+    }
+
+    .crt-loose-plug-visual {
+      filter: drop-shadow(2px 5px 5px rgba(0, 0, 0, .78));
+    }
+
+    .crt-loose-plug {
+      position: absolute;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: grab;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    .crt-loose-plug-visual svg {
+      transform: perspective(220px) rotateY(-23deg) rotateX(8deg) rotateZ(-55deg);
+      transform-origin: 50% 58%;
+    }
+
+    .crt-loose-plug:focus-visible { outline: none; }
+    .crt-loose-plug-visual.is-focused { filter: brightness(1.08) drop-shadow(2px 5px 5px rgba(0, 0, 0, .78)); }
+
+    .crt-loose-plug.is-dragging { cursor: grabbing; }
+    .crt-loose-plug-visual.is-dragging { filter: drop-shadow(2px 5px 6px rgba(0, 0, 0, .82)) drop-shadow(0 0 9px rgba(132, 164, 183, .16)); }
+
+    .crt-power-message {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      clip-path: inset(50%);
+      border: 0;
+    }
+
     .boot-screen {
       position: fixed;
       inset: 0;
@@ -457,6 +586,11 @@
       flex: 0 1 min(820px, 86dvh);
     }
 
+    .workstation.crt-view.crt-power-outage .frame {
+      width: min(960px, calc(100% - 200px));
+      transform: translateX(-124px) rotateX(4deg) rotateY(-8deg);
+    }
+
     .crt-controls {
       display: none;
       position: absolute;
@@ -867,27 +1001,19 @@
     .hint { margin-top: 25px; color: var(--dim); font-size: 11px; }
 
     @media (max-width: 1440px) {
-      .workstation.coffee-served .coffee-cup {
-        z-index: 2;
-        opacity: .28;
-      }
-
-      .workstation.crt-view.coffee-served .coffee-cup { opacity: .62; }
+      .workstation.coffee-served .coffee-cup { opacity: .76; }
     }
 
     @media (max-width: 1120px) {
       .workstation.coffee-served .coffee-cup {
-        z-index: 2;
         bottom: 76px;
         left: 10px;
         width: 52px;
-        opacity: .18;
       }
 
       .workstation.crt-view.coffee-served .coffee-cup {
         bottom: 88px;
         width: 126px;
-        opacity: .5;
       }
     }
 
@@ -905,6 +1031,31 @@
       .crt-mode .terminal { margin: 4px; padding: 20px 14px 44px; font-size: 12px; }
       .workstation.crt-view { height: calc(100% - clamp(58px, 9vh, 84px)); }
       .workstation.crt-view .frame { width: 100%; height: 100%; flex-basis: 100%; border-radius: 27px / 23px; padding: 20px 14px 78px; }
+      body.crt-power-outage .crt-power-cable { display: none; }
+      body.crt-power-outage .crt-power-ground-glow {
+        right: 52px;
+        bottom: 0;
+        width: 64px;
+        height: 22px;
+      }
+      body.crt-power-outage .crt-wall-socket {
+        right: 12px;
+        bottom: 18px;
+        width: 44px;
+        height: 52px;
+      }
+      body.crt-power-outage .crt-loose-plug-visual,
+      body.crt-power-outage .crt-loose-plug {
+        right: 62px;
+        bottom: 3px;
+        width: 44px;
+        height: 52px;
+      }
+      .workstation.crt-view.crt-power-outage .frame {
+        width: 100%;
+        flex-basis: 100%;
+        transform: translateX(-6px) rotateX(1.6deg) rotateY(-1.5deg);
+      }
       .crt-mode .crt-test-pattern { inset: 66px 24px 120px; }
       .crt-mode .crt-shutdown-effect { inset: 66px 24px 120px; }
       .frame.crt-mode { transform: rotateX(1.6deg) rotateY(-1.5deg); }

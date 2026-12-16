@@ -22,6 +22,22 @@
       const crtTestHint = document.getElementById("crt-test-hint");
       const consoleFrame = document.getElementById("console-frame");
       const workstation = document.getElementById("workstation");
+      const crtPowerEvent = document.getElementById("crt-power-event");
+      const crtPowerControls = document.getElementById("crt-power-controls");
+      const crtPowerCable = document.getElementById("crt-power-cable");
+      const crtPowerCableGlow = document.getElementById("crt-power-cable-glow-path");
+      const crtPowerCableShadow = document.getElementById("crt-power-cable-shadow");
+      const crtPowerCableCore = document.getElementById("crt-power-cable-core");
+      const crtPowerCableHighlight = document.getElementById("crt-power-cable-highlight");
+      const crtPowerCableLightGradient = document.getElementById("crt-power-cable-light");
+      const crtPowerCableGlowGradient = document.getElementById("crt-power-cable-glow");
+      const crtPowerCableHighlightGradient = document.getElementById("crt-power-cable-highlight-light");
+      const crtPowerPort = document.getElementById("crt-power-port");
+      const crtWallSocket = document.getElementById("crt-wall-socket");
+      const crtLoosePlug = document.getElementById("crt-loose-plug");
+      const crtLoosePlugVisual = document.getElementById("crt-loose-plug-visual");
+      const crtPlugCableAnchor = document.getElementById("crt-plug-cable-anchor");
+      const crtPowerMessage = document.getElementById("crt-power-message");
       const bootScreen = document.getElementById("boot-screen");
       const bootButton = document.getElementById("boot-button");
       const bootLog = document.getElementById("boot-log");
@@ -39,6 +55,11 @@
       let activeGame = null;
       let crtTransitioning = false;
       let poweringOff = false;
+      let crtPowerEventTimer = null;
+      let crtPowerShutdownTimer = null;
+      let crtPowerEventTriggered = false;
+      let crtPowerDisconnected = false;
+      let crtPlugDrag = null;
       let consecutiveTrueCount = 0;
       let testPatternTimer = null;
       let whiteNoiseActive = false;
@@ -684,6 +705,13 @@
             ? "Pendant le démineur, seules reveal CASE, flag CASE et man COMMANDE sont disponibles. Échap quitte."
             : "Pendant le pendu, seules guess LETTRE et man COMMANDE sont disponibles. Échap quitte.";
           appendLine(restriction, "error");
+        } else if (command === "unplug") {
+          if (expanded.length) appendLine("Utilisation : unplug", "error");
+          else if (!consoleFrame.classList.contains("crt-mode")) appendLine("Le débranchement ne fonctionne qu'en mode CRT.", "error");
+          else if (crtPowerDisconnected) appendLine("L'écran est déjà débranché.", "info");
+          else if (crtPowerEventTriggered) appendLine("Le câble a déjà été rétabli pour cette session CRT.", "info");
+          else if (activeGame || crtTransitioning || !crtTestPattern.hidden) appendLine("L'écran ne peut pas être débranché maintenant.", "error");
+          else if (!triggerCrtPowerEvent()) appendLine("Impossible de débrancher l'écran maintenant.", "error");
         } else if (handler) handler(expanded);
         else {
           const programPath = command.indexOf("/") === -1
@@ -1786,10 +1814,47 @@
             "Diagnostic terminé. Aucun problème détecté que le terminal accepte de reconnaître."
           ]), "info");
         },
-        crt: function () {
+        sound: function (args) {
+          if (args.length > 1 || (args.length === 1 && !/^(true|false)$/i.test(args[0]))) {
+            appendLine("Utilisation : sound [true|false]", "error");
+            return;
+          }
+          if (!args.length) {
+            appendLine("AUDIO : " + (soundEnabled ? "activé" : "désactivé"));
+            appendLine("Utilisez « sound true » ou « sound false » pour changer le son.", "info");
+            return;
+          }
+          const enabled = args[0].toLowerCase() === "true";
+          if (enabled === soundEnabled) {
+            appendLine("Le son est déjà " + (enabled ? "activé." : "désactivé."), "info");
+            return;
+          }
+          setSound(enabled);
+          if (soundEnabled !== enabled) {
+            appendLine("Audio indisponible; le son reste désactivé.", "error");
+            return;
+          }
+          if (enabled) audioEngine.playKeySound("Enter");
+          appendLine("Son " + (enabled ? "activé." : "désactivé."), "success");
+        },
+        crt: function (args) {
+          if (args.length > 1 || (args.length === 1 && !/^(true|false)$/i.test(args[0]))) {
+            appendLine("Utilisation : crt [true|false]", "error");
+            return;
+          }
+          if (args.length === 1) {
+            const requestedMode = args[0].toLowerCase() === "true";
+            if (requestedMode === consoleFrame.classList.contains("crt-mode")) {
+              appendLine("Le mode CRT est déjà " + (requestedMode ? "actif." : "inactif."), "info");
+            } else {
+              appendLine("Passage au mode CRT " + (requestedMode ? "activé." : "désactivé."), "info");
+              transitionCrtMode(requestedMode);
+            }
+            return;
+          }
           const enabled = consoleFrame.classList.contains("crt-mode");
           appendLine("ÉCRAN : " + (enabled ? "CRT incurvé actif" : "plat") + "  |  AUDIO : " + (soundEnabled ? "activé" : "désactivé"));
-          appendLine("Les boutons CRT et SON dans la barre supérieure règlent les effets.", "info");
+          appendLine("Utilisez « crt true » ou « crt false » pour changer le mode d'affichage.", "info");
         },
         fortune: function () {
           const fortunes = [
@@ -1943,7 +2008,182 @@
         appendSpacer();
       }
 
+      function clearCrtPowerEventTimers() {
+        if (crtPowerEventTimer !== null) window.clearTimeout(crtPowerEventTimer);
+        if (crtPowerShutdownTimer !== null) window.clearTimeout(crtPowerShutdownTimer);
+        crtPowerEventTimer = null;
+        crtPowerShutdownTimer = null;
+      }
+
+      function updateCrtPowerCable() {
+        const frameBounds = consoleFrame.getBoundingClientRect();
+        const plugBounds = crtLoosePlug.getBoundingClientRect();
+        if (!frameBounds.width || !plugBounds.width) return;
+
+        const viewportWidth = Math.max(1, window.innerWidth);
+        const viewportHeight = Math.max(1, window.innerHeight);
+        const startX = Math.min(viewportWidth, frameBounds.right - 8);
+        const startY = frameBounds.top + frameBounds.height * .76;
+        const plugConnectionBounds = crtPlugCableAnchor.getBoundingClientRect();
+        const endX = plugConnectionBounds.left + plugConnectionBounds.width / 2;
+        const endY = plugConnectionBounds.top + plugConnectionBounds.height / 2;
+        const deltaX = endX - startX;
+        const sag = Math.max(28, Math.min(96, Math.abs(deltaX) * .12 + Math.abs(endY - startY) * .18));
+        const path = "M " + startX + " " + startY +
+          " C " + (startX + deltaX * .32) + " " + (startY + sag) +
+          ", " + (endX - deltaX * .22) + " " + (endY + sag) +
+          ", " + endX + " " + endY;
+
+        crtPowerCable.setAttribute("viewBox", "0 0 " + viewportWidth + " " + viewportHeight);
+        [crtPowerCableLightGradient, crtPowerCableGlowGradient, crtPowerCableHighlightGradient].forEach(function (gradient) {
+          gradient.setAttribute("x1", String(startX));
+          gradient.setAttribute("y1", String(startY));
+          gradient.setAttribute("x2", String(endX));
+          gradient.setAttribute("y2", String(endY));
+        });
+        crtPowerCableGlow.setAttribute("d", path);
+        crtPowerCableShadow.setAttribute("d", path);
+        crtPowerCableCore.setAttribute("d", path);
+        crtPowerCableHighlight.setAttribute("d", path);
+        crtPowerPort.setAttribute("transform", "translate(" + startX + " " + startY + ")");
+      }
+
+      function triggerCrtPowerEvent() {
+        if (!document.body.classList.contains("crt-view") ||
+            !consoleFrame.classList.contains("crt-mode") ||
+            !workstation.classList.contains("is-live") ||
+            poweringOff || crtTransitioning || activeGame ||
+            !crtTestPattern.hidden || crtPowerDisconnected || crtPowerEventTriggered) {
+          return false;
+        }
+
+        if (crtPowerEventTimer !== null) window.clearTimeout(crtPowerEventTimer);
+        crtPowerEventTimer = null;
+        crtPowerEventTriggered = true;
+        crtPowerDisconnected = true;
+        crtPowerEvent.hidden = false;
+        crtPowerControls.hidden = false;
+        crtPowerMessage.textContent = "Écran hors tension. Faites glisser la fiche vers la prise.";
+        workstation.classList.add("crt-power-outage");
+        document.body.classList.add("crt-power-outage");
+        terminal.setAttribute("aria-hidden", "true");
+        input.disabled = true;
+        soundToggle.disabled = true;
+        crtToggle.disabled = true;
+        crtSoundButton.disabled = true;
+        document.getElementById("clear-button").disabled = true;
+        stopWhiteNoiseMode();
+        audioEngine.stopAmbient();
+        crtShutdownEffect.hidden = false;
+        consoleFrame.classList.remove("screen-shutdown");
+        consoleFrame.classList.add("screen-shutdown");
+        crtLoosePlug.style.removeProperty("--drag-x");
+        crtLoosePlug.style.removeProperty("--drag-y");
+        crtLoosePlugVisual.style.removeProperty("--drag-x");
+        crtLoosePlugVisual.style.removeProperty("--drag-y");
+        updateCrtPowerCable();
+        window.requestAnimationFrame(updateCrtPowerCable);
+        crtLoosePlug.focus();
+
+        const shutdownDelay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 320;
+        crtPowerShutdownTimer = window.setTimeout(function () {
+          crtPowerShutdownTimer = null;
+          if (crtPowerDisconnected) {
+            updateCrtPowerCable();
+            crtShutdownEffect.hidden = true;
+          }
+        }, shutdownDelay);
+        return true;
+      }
+
+      function scheduleCrtPowerEvent() {
+        if (crtPowerEventTimer !== null) window.clearTimeout(crtPowerEventTimer);
+        crtPowerEventTimer = null;
+        if (!document.body.classList.contains("crt-view") ||
+            poweringOff || crtPowerDisconnected || crtPowerEventTriggered) return;
+
+        const delay = 30000 + Math.random() * 60000;
+        crtPowerEventTimer = window.setTimeout(function () {
+          crtPowerEventTimer = null;
+          if (!document.body.classList.contains("crt-view") ||
+              poweringOff || !workstation.classList.contains("is-live")) return;
+          if (crtTransitioning || activeGame || !crtTestPattern.hidden) {
+            scheduleCrtPowerEvent();
+            return;
+          }
+
+          triggerCrtPowerEvent();
+        }, delay);
+      }
+
+      function tryReconnectCrtPower() {
+        if (!crtPowerDisconnected) return false;
+        const plugBounds = crtLoosePlug.getBoundingClientRect();
+        const socketBounds = crtWallSocket.getBoundingClientRect();
+        const plugCenterX = plugBounds.left + plugBounds.width / 2;
+        const plugCenterY = plugBounds.top + plugBounds.height / 2;
+        if (plugCenterX < socketBounds.left || plugCenterX > socketBounds.right ||
+            plugCenterY < socketBounds.top || plugCenterY > socketBounds.bottom) {
+          return false;
+        }
+
+        clearCrtPowerEventTimers();
+        crtPowerDisconnected = false;
+        crtPowerEvent.hidden = true;
+        crtPowerControls.hidden = true;
+        workstation.classList.remove("crt-power-outage");
+        document.body.classList.remove("crt-power-outage");
+        consoleFrame.classList.remove("screen-shutdown");
+        crtShutdownEffect.hidden = true;
+        crtLoosePlug.style.removeProperty("--drag-x");
+        crtLoosePlug.style.removeProperty("--drag-y");
+        crtLoosePlugVisual.style.removeProperty("--drag-x");
+        crtLoosePlugVisual.style.removeProperty("--drag-y");
+        terminal.removeAttribute("aria-hidden");
+        input.disabled = false;
+        soundToggle.disabled = false;
+        crtToggle.disabled = false;
+        crtSoundButton.disabled = false;
+        document.getElementById("clear-button").disabled = false;
+        appendLine("Alimentation rétablie. Session reprise.", "success");
+        appendSpacer();
+        if (soundEnabled) audioEngine.startAmbient();
+        input.focus();
+        return true;
+      }
+
+      function getCrtPlugOffset() {
+        return {
+          x: parseFloat(crtLoosePlug.style.getPropertyValue("--drag-x")) || 0,
+          y: parseFloat(crtLoosePlug.style.getPropertyValue("--drag-y")) || 0
+        };
+      }
+
+      function setCrtPlugOffset(x, y) {
+        crtLoosePlug.style.setProperty("--drag-x", x + "px");
+        crtLoosePlug.style.setProperty("--drag-y", y + "px");
+        crtLoosePlugVisual.style.setProperty("--drag-x", x + "px");
+        crtLoosePlugVisual.style.setProperty("--drag-y", y + "px");
+        if (crtPowerDisconnected) updateCrtPowerCable();
+      }
+
       function resetSession() {
+        clearCrtPowerEventTimers();
+        crtPowerEventTriggered = false;
+        crtPowerDisconnected = false;
+        crtPlugDrag = null;
+        crtPowerEvent.hidden = true;
+        crtPowerControls.hidden = true;
+        crtPowerMessage.textContent = "";
+        workstation.classList.remove("crt-power-outage");
+        document.body.classList.remove("crt-power-outage");
+        crtLoosePlug.style.removeProperty("--drag-x");
+        crtLoosePlug.style.removeProperty("--drag-y");
+        crtLoosePlugVisual.style.removeProperty("--drag-x");
+        crtLoosePlugVisual.style.removeProperty("--drag-y");
+        terminal.removeAttribute("aria-hidden");
+        consoleFrame.classList.remove("screen-shutdown");
+        crtShutdownEffect.hidden = true;
         virtualDisk = createVirtualDisk();
         stopActiveGame();
         stopWhiteNoiseMode();
@@ -1954,6 +2194,7 @@
         crtToggle.disabled = false;
         crtExitButton.disabled = false;
         crtSoundButton.disabled = false;
+        document.getElementById("clear-button").disabled = false;
         history.length = 0;
         directoryStack.length = 0;
         historyIndex = 0;
@@ -2028,6 +2269,13 @@
       function powerOff() {
         if (poweringOff) return;
         poweringOff = true;
+        clearCrtPowerEventTimers();
+        crtPowerDisconnected = false;
+        crtPowerEvent.hidden = true;
+        crtPowerControls.hidden = true;
+        workstation.classList.remove("crt-power-outage");
+        document.body.classList.remove("crt-power-outage");
+        terminal.removeAttribute("aria-hidden");
         const crtWasActive = consoleFrame.classList.contains("crt-mode");
         stopWhiteNoiseMode();
         hideTestPattern();
@@ -2171,10 +2419,89 @@
         crtSoundButton.focus();
       });
 
+      crtLoosePlug.addEventListener("pointerdown", function (event) {
+        if (!crtPowerDisconnected || !event.isPrimary || event.button !== 0) return;
+        event.preventDefault();
+        const offset = getCrtPlugOffset();
+        crtPlugDrag = {
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          offsetX: offset.x,
+          offsetY: offset.y
+        };
+        crtLoosePlug.classList.add("is-dragging");
+        crtLoosePlugVisual.classList.add("is-dragging");
+        crtLoosePlug.setPointerCapture(event.pointerId);
+      });
+
+      crtLoosePlug.addEventListener("pointermove", function (event) {
+        if (!crtPlugDrag || event.pointerId !== crtPlugDrag.pointerId) return;
+        setCrtPlugOffset(
+          crtPlugDrag.offsetX + event.clientX - crtPlugDrag.startX,
+          crtPlugDrag.offsetY + event.clientY - crtPlugDrag.startY
+        );
+      });
+
+      function finishCrtPlugDrag(event) {
+        if (!crtPlugDrag || event.pointerId !== crtPlugDrag.pointerId) return;
+        crtPlugDrag = null;
+        crtLoosePlug.classList.remove("is-dragging");
+        crtLoosePlugVisual.classList.remove("is-dragging");
+        if (!tryReconnectCrtPower()) {
+          crtPowerMessage.textContent = "Glissez la fiche jusqu'au centre de la prise murale.";
+        }
+      }
+
+      crtLoosePlug.addEventListener("pointerup", finishCrtPlugDrag);
+      crtLoosePlug.addEventListener("pointercancel", function (event) {
+        if (!crtPlugDrag || event.pointerId !== crtPlugDrag.pointerId) return;
+        crtPlugDrag = null;
+        crtLoosePlug.classList.remove("is-dragging");
+        crtLoosePlugVisual.classList.remove("is-dragging");
+      });
+
+      crtLoosePlug.addEventListener("focus", function () {
+        crtLoosePlugVisual.classList.add("is-focused");
+      });
+
+      crtLoosePlug.addEventListener("blur", function () {
+        crtLoosePlugVisual.classList.remove("is-focused");
+      });
+
+      crtLoosePlug.addEventListener("keydown", function (event) {
+        if (!crtPowerDisconnected) return;
+        const directions = {
+          ArrowUp: [0, -22],
+          ArrowDown: [0, 22],
+          ArrowLeft: [-22, 0],
+          ArrowRight: [22, 0]
+        };
+        const direction = directions[event.key];
+        if (!direction) return;
+        event.preventDefault();
+        const offset = getCrtPlugOffset();
+        setCrtPlugOffset(offset.x + direction[0], offset.y + direction[1]);
+        if (!tryReconnectCrtPower()) {
+          crtPowerMessage.textContent = "Déplacez la fiche avec les flèches jusqu'à la prise murale.";
+        }
+      });
+
+      crtLoosePlug.addEventListener("click", function (event) {
+        if (event.detail !== 0 || !crtPowerDisconnected) return;
+        if (!tryReconnectCrtPower()) {
+          crtPowerMessage.textContent = "Déplacez la fiche avec les flèches jusqu'à la prise murale.";
+        }
+      });
+
       function applyCrtMode(enabled, keepBottom) {
+        const wasEnabled = consoleFrame.classList.contains("crt-mode");
         if (!enabled) {
           stopWhiteNoiseMode();
           hideTestPattern();
+          if (crtPowerEventTimer !== null) window.clearTimeout(crtPowerEventTimer);
+          crtPowerEventTimer = null;
+          crtPowerEventTriggered = false;
         }
         consoleFrame.classList.toggle("crt-mode", enabled);
         workstation.classList.toggle("crt-view", enabled);
@@ -2183,6 +2510,10 @@
         crtToggle.textContent = enabled ? "CRT : ON" : "CRT : OFF";
         if (enabled && soundEnabled) audioEngine.startAmbient();
         else audioEngine.stopAmbient();
+        if (enabled && !wasEnabled) {
+          crtPowerEventTriggered = false;
+          scheduleCrtPowerEvent();
+        }
         if (enabled) {
           updateCommandMirror();
         } else {
@@ -2193,9 +2524,12 @@
         });
       }
 
-      async function transitionCrtMode() {
-        if (crtTransitioning || poweringOff) return;
-        const enabled = crtToggle.getAttribute("aria-pressed") !== "true";
+      async function transitionCrtMode(requestedMode) {
+        if (crtTransitioning || poweringOff || crtPowerDisconnected) return;
+        const enabled = typeof requestedMode === "boolean"
+          ? requestedMode
+          : crtToggle.getAttribute("aria-pressed") !== "true";
+        if (enabled === consoleFrame.classList.contains("crt-mode")) return;
         const keepBottom = terminalWasAtBottom;
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
             typeof workstation.animate !== "function") {
@@ -2255,6 +2589,7 @@
       window.addEventListener("resize", function () {
         const keepBottom = terminalWasAtBottom;
         if (keepBottom) window.requestAnimationFrame(scrollToBottom);
+        if (crtPowerDisconnected) updateCrtPowerCable();
       });
       updateClock();
       window.setInterval(updateClock, 1000);

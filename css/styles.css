@@ -125,6 +125,13 @@
       filter: drop-shadow(2px 5px 5px rgba(0, 0, 0, .78));
     }
 
+    .crt-power-event.is-connected-preview .crt-power-ground-glow { visibility: hidden; }
+    .crt-power-event.is-connected-preview .crt-loose-plug-visual {
+      right: var(--crt-power-event-right);
+      bottom: calc(clamp(60px, 6vh, 76px) + 19px);
+      transition: right .36s ease, bottom .36s ease, width .36s ease, height .36s ease, transform .36s ease;
+    }
+
     .crt-loose-plug {
       position: absolute;
       padding: 0;
@@ -138,6 +145,12 @@
     .crt-loose-plug-visual svg {
       transform: perspective(220px) rotateY(-23deg) rotateX(8deg) rotateZ(-55deg);
       transform-origin: 50% 58%;
+      transition: transform .36s ease;
+    }
+
+    .crt-power-event.is-connected-preview .crt-loose-plug-visual svg {
+      transform: perspective(220px) rotateY(-12deg) rotateX(4deg);
+      transform-origin: 50% 50%;
     }
 
     .crt-loose-plug:focus-visible { outline: none; }
@@ -145,6 +158,8 @@
 
     .crt-loose-plug.is-dragging { cursor: grabbing; }
     .crt-loose-plug-visual.is-dragging { filter: drop-shadow(2px 5px 6px rgba(0, 0, 0, .82)) drop-shadow(0 0 9px rgba(132, 164, 183, .16)); }
+    .crt-loose-plug-visual.is-dragging,
+    .crt-loose-plug-visual.is-dragging svg { transition: none; }
 
     .crt-power-message {
       position: absolute;
@@ -1050,6 +1065,18 @@
         bottom: 3px;
         width: 44px;
         height: 52px;
+      }
+      .crt-power-event.is-connected-preview .crt-wall-socket {
+        right: 12px;
+        bottom: 18px;
+        width: 44px;
+        height: 52px;
+      }
+      .crt-power-event.is-connected-preview .crt-loose-plug-visual {
+        right: 12px;
+        bottom: 26px;
+        width: 44px;
+        height: 63px;
       }
       .workstation.crt-view.crt-power-outage .frame {
         width: 100%;

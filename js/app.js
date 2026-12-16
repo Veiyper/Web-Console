@@ -56,6 +56,7 @@
       let crtTransitioning = false;
       let poweringOff = false;
       let crtPowerEventTimer = null;
+      let crtPowerReconnectTimer = null;
       let crtPowerShutdownTimer = null;
       let crtPowerEventTriggered = false;
       let crtPowerDisconnected = false;
@@ -2010,14 +2011,16 @@
 
       function clearCrtPowerEventTimers() {
         if (crtPowerEventTimer !== null) window.clearTimeout(crtPowerEventTimer);
+        if (crtPowerReconnectTimer !== null) window.clearTimeout(crtPowerReconnectTimer);
         if (crtPowerShutdownTimer !== null) window.clearTimeout(crtPowerShutdownTimer);
         crtPowerEventTimer = null;
+        crtPowerReconnectTimer = null;
         crtPowerShutdownTimer = null;
       }
 
       function updateCrtPowerCable() {
         const frameBounds = consoleFrame.getBoundingClientRect();
-        const plugBounds = crtLoosePlug.getBoundingClientRect();
+        const plugBounds = crtLoosePlugVisual.getBoundingClientRect();
         if (!frameBounds.width || !plugBounds.width) return;
 
         const viewportWidth = Math.max(1, window.innerWidth);
@@ -2046,6 +2049,19 @@
         crtPowerCableCore.setAttribute("d", path);
         crtPowerCableHighlight.setAttribute("d", path);
         crtPowerPort.setAttribute("transform", "translate(" + startX + " " + startY + ")");
+      }
+
+      function animateCrtPowerCable(duration) {
+        const endTime = window.performance.now() + duration;
+
+        function updateCableFrame() {
+          updateCrtPowerCable();
+          if (!crtPowerEvent.hidden && window.performance.now() < endTime) {
+            window.requestAnimationFrame(updateCableFrame);
+          }
+        }
+
+        window.requestAnimationFrame(updateCableFrame);
       }
 
       function triggerCrtPowerEvent() {
@@ -2129,16 +2145,28 @@
 
         clearCrtPowerEventTimers();
         crtPowerDisconnected = false;
-        crtPowerEvent.hidden = true;
         crtPowerControls.hidden = true;
-        workstation.classList.remove("crt-power-outage");
-        document.body.classList.remove("crt-power-outage");
-        consoleFrame.classList.remove("screen-shutdown");
-        crtShutdownEffect.hidden = true;
+        crtPowerEvent.classList.add("is-connected-preview");
         crtLoosePlug.style.removeProperty("--drag-x");
         crtLoosePlug.style.removeProperty("--drag-y");
         crtLoosePlugVisual.style.removeProperty("--drag-x");
         crtLoosePlugVisual.style.removeProperty("--drag-y");
+        const reconnectMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 360;
+        animateCrtPowerCable(reconnectMotion);
+        crtPowerReconnectTimer = window.setTimeout(function () {
+          crtPowerReconnectTimer = null;
+          finishCrtPowerReconnect();
+        }, 850);
+        return true;
+      }
+
+      function finishCrtPowerReconnect() {
+        crtPowerEvent.hidden = true;
+        crtPowerEvent.classList.remove("is-connected-preview");
+        workstation.classList.remove("crt-power-outage");
+        document.body.classList.remove("crt-power-outage");
+        consoleFrame.classList.remove("screen-shutdown");
+        crtShutdownEffect.hidden = true;
         terminal.removeAttribute("aria-hidden");
         input.disabled = false;
         soundToggle.disabled = false;
@@ -2149,7 +2177,6 @@
         appendSpacer();
         if (soundEnabled) audioEngine.startAmbient();
         input.focus();
-        return true;
       }
 
       function getCrtPlugOffset() {
@@ -2172,6 +2199,7 @@
         crtPowerEventTriggered = false;
         crtPowerDisconnected = false;
         crtPlugDrag = null;
+        crtPowerEvent.classList.remove("is-connected-preview");
         crtPowerEvent.hidden = true;
         crtPowerControls.hidden = true;
         crtPowerMessage.textContent = "";
@@ -2271,6 +2299,7 @@
         poweringOff = true;
         clearCrtPowerEventTimers();
         crtPowerDisconnected = false;
+        crtPowerEvent.classList.remove("is-connected-preview");
         crtPowerEvent.hidden = true;
         crtPowerControls.hidden = true;
         workstation.classList.remove("crt-power-outage");

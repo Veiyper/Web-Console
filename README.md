@@ -14,7 +14,7 @@ Un bref son électronique et un souffle de ventilateur qui s'atténue accompagne
 | --- | --- |
 | `SON : ON/OFF` | Active ou coupe les clics de frappe et les sons des jeux. Le bourdonnement grave ne joue qu'en mode CRT. |
 | `CRT : ON/OFF` | Déplace latéralement la vue classique hors champ, puis fait entrer le moniteur CRT dans le cadre. Le mode CRT ajoute le verre bombé, le phosphore vert, les reflets, le vignettage et le balayage. Lors de l'événement de débranchement, une faible lueur reste concentrée près de la fiche, sans halo sur la prise murale. À l'extinction, l'image se réduit en ligne lumineuse puis en point. |
-| Événement CRT aléatoire | Une fois par session CRT, l'écran peut se débrancher après un délai aléatoire, hors des parties en cours. Faites glisser la fiche vers la prise murale pour reprendre la même session; au clavier, déplacez-la avec les flèches. |
+| Événement CRT aléatoire | Une fois par session CRT, l'écran peut se débrancher après un délai aléatoire, hors des parties en cours. Faites glisser la fiche vers la prise murale : elle reste visible brièvement une fois branchée, puis la session reprend. Au clavier, déplacez-la avec les flèches. |
 | Boutons en bas du moniteur CRT | Le bouton gauche quitte la session et éteint la machine; celui de droite active ou coupe le son. |
 | `EFFACER` | Efface le texte affiché, sans supprimer les fichiers virtuels ni l'historique. |
 | Zone du terminal | Saisissez les commandes ici. Le défilement se fait dans le terminal, pas sur la page. |

@@ -53,19 +53,24 @@
       let soundEnabled = false;
       let terminalColor = "défaut";
       const terminalColors = {
-        vert: "#8bcf91", green: "#8bcf91",
-        ambre: "#e5b76d", amber: "#e5b76d",
+        vert: "#8bcf91",
+        ambre: "#e5b76d",
         orange: "#eea06a",
-        bleu: "#80b9ed", blue: "#80b9ed",
+        bleu: "#80b9ed",
         cyan: "#78d8dc",
-        violet: "#bca2ed", purple: "#bca2ed",
-        rouge: "#e88e8e", red: "#e88e8e",
-        rose: "#eaa6ca", pink: "#eaa6ca",
-        blanc: "#e0e6df", white: "#e0e6df"
+        violet: "#bca2ed",
+        rouge: "#e88e8e",
+        rose: "#eaa6ca",
+        blanc: "#e0e6df"
+      };
+      const terminalColorAliases = {
+        green: "vert", amber: "ambre", blue: "bleu", purple: "violet",
+        red: "rouge", pink: "rose", white: "blanc"
       };
       const terminalColorProperties = [
         "--text", "--bright", "--green", "--dim", "--line", "--amber", "--error",
-        "--crt-text", "--crt-board", "--color-glow", "--color-glow-strong"
+        "--crt-text", "--crt-board", "--color-glow", "--color-glow-strong",
+        "--bar-bg", "--action-active-bg", "--scrollbar-color"
       ];
       let activeGame = null;
       let crtTransitioning = false;
@@ -272,10 +277,21 @@
         const precedingArguments = precedingTokens.slice(1);
         let matches = [];
 
+        if (!command && typed.toLowerCase() === "color" && cursor === input.value.length) {
+          input.value = before + " ";
+          input.setSelectionRange(cursor + 1, cursor + 1);
+          updateCommandMirror();
+          return completeInput();
+        }
+
         if (!command) {
           matches = getCommandCompletions(typed, true);
         } else if (["help", "man", "which"].indexOf(command) !== -1 && precedingArguments.length === 0) {
           matches = getCommandCompletions(typed, false);
+        } else if (command === "color" && precedingArguments.length === 0) {
+          matches = Object.keys(terminalColors).concat("reset")
+            .filter(function (name) { return name.indexOf(typed.toLowerCase()) === 0; })
+            .map(function (name) { return { label: name, value: name }; });
         } else if (typed.charAt(0) === "-") {
           matches = getOptionCompletions(command, typed);
         } else if (pathCompletionCommands.indexOf(command) !== -1) {
@@ -1523,7 +1539,10 @@
           "--crt-text": hex,
           "--crt-board": mix(255, .28),
           "--color-glow": "rgba(" + rgb.join(", ") + ", .12)",
-          "--color-glow-strong": "rgba(" + rgb.join(", ") + ", .55)"
+          "--color-glow-strong": "rgba(" + rgb.join(", ") + ", .55)",
+          "--bar-bg": mix(0, .9),
+          "--action-active-bg": mix(0, .88),
+          "--scrollbar-color": mix(0, .62)
         };
         Object.keys(values).forEach(function (name) { workstation.style.setProperty(name, values[name]); });
         workstation.classList.add("has-custom-color");
@@ -1898,7 +1917,8 @@
             appendLine("Couleur initiale rétablie.", "success");
             return;
           }
-          let hex = Object.prototype.hasOwnProperty.call(terminalColors, value) ? terminalColors[value] : value;
+          const colorName = Object.prototype.hasOwnProperty.call(terminalColorAliases, value) ? terminalColorAliases[value] : value;
+          let hex = Object.prototype.hasOwnProperty.call(terminalColors, colorName) ? terminalColors[colorName] : value;
           if (/^#[0-9a-f]{3}$/i.test(hex)) {
             hex = "#" + hex.slice(1).split("").map(function (digit) { return digit + digit; }).join("");
           }

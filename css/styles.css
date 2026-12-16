@@ -464,7 +464,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 18px;
-      background: rgba(9, 16, 11, .94);
+      background: var(--bar-bg, rgba(9, 16, 11, .94));
     }
 
     .topbar { border-bottom: 1px solid var(--line); }
@@ -495,7 +495,7 @@
     .actions button:hover, .actions button:focus-visible, .actions button[aria-pressed="true"] {
       color: var(--bright);
       border-color: var(--line);
-      background: #0c160e;
+      background: var(--action-active-bg, #0c160e);
       outline: none;
     }
 
@@ -717,7 +717,7 @@
       overflow-y: auto;
       overflow-x: hidden;
       overscroll-behavior-y: contain;
-      scrollbar-color: #29422e transparent;
+      scrollbar-color: var(--scrollbar-color, #29422e) transparent;
       scrollbar-width: thin;
       cursor: text;
       text-shadow: 0 0 9px rgba(141, 207, 146, .12);

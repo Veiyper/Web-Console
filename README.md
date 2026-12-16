@@ -8,7 +8,7 @@ Ouvrez `index.html` dans un navigateur moderne, puis cliquez sur le bouton d'ali
 
 Un bref son électronique et un souffle de ventilateur qui s'atténue accompagnent le démarrage. Le son commence après le clic d'alimentation, car les navigateurs demandent une interaction avant d'autoriser l'audio. Si nécessaire, vérifiez aussi le volume de l'onglet et de l'ordinateur.
 
-Pour vérifier la création de fichiers et de dossiers virtuels, ouvrez `tests/virtual-disk.html` dans le navigateur.
+Pour vérifier notamment le disque virtuel et la complétion des couleurs, ouvrez `tests/virtual-disk.html` dans le navigateur.
 
 ## Interface
 
@@ -43,6 +43,8 @@ Exemples de complétion :
 
 ```text
 hel<Tab>                   -> help (avec une espace finale)
+color<Tab>                 -> affiche les couleurs disponibles et reset
+color ver<Tab>             -> color vert (avec une espace finale)
 cd ~/games/ar<Tab>         -> cd ~/games/arcade/
 cd ~/games/a<Tab>          -> propose arcade/ et audio/
 ls ~/games/ar<Tab>         -> complète le chemin vers arcade/
@@ -127,7 +129,7 @@ Le terminal ne fournit pas d'éditeur de texte ni de redirection vers un fichier
 | --- | --- |
 | `weather` | Donne une météo imaginaire du sous-sol. |
 | `diagnostics` | Lance un autotest humoristique de la mémoire, du phosphore, du ventilateur, du réseau et du café. |
-| `color` | Affiche la couleur actuelle et les choix disponibles. `color bleu` ou `color #80b9ed` colore le texte et, en mode classique, son cadre. `color reset` restaure le style initial. Les noms vert, ambre, orange, bleu, cyan, violet, rouge, rose et blanc sont disponibles; les codes `#RGB` et `#RRGGBB` sont acceptés. La couleur est réinitialisée à l'extinction ou au redémarrage. |
+| `color` | Affiche la couleur actuelle et les choix disponibles. `color bleu` ou `color #80b9ed` colore le texte et, en mode classique, le cadre, les bandes et la barre de défilement. `color reset` restaure le style initial. Les noms vert, ambre, orange, bleu, cyan, violet, rouge, rose et blanc sont proposés; leurs alias anglais et les codes `#RGB` et `#RRGGBB` restent acceptés. La couleur est réinitialisée à l'extinction ou au redémarrage. |
 | `sound` | Affiche l'état du son. `sound true` active les effets audio; `sound false` les coupe. |
 | `crt` | Affiche l'état du mode CRT et du son. `crt true` active le mode CRT; `crt false` revient à l'affichage classique. |
 | `whitenoise` | En mode CRT avec le son activé, affiche des grains noirs et blancs régénérés aléatoirement sur l'écran et joue du bruit blanc jusqu'à la prochaine touche. |

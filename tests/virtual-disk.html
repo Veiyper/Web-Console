@@ -34,6 +34,71 @@
           if (!condition) throw new Error(message);
         }
 
+        function complete(value) {
+          const input = doc.getElementById("command-input");
+          const output = doc.getElementById("output");
+          const start = output.children.length;
+          input.value = value;
+          input.setSelectionRange(value.length, value.length);
+          input.dispatchEvent(new app.KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+          return {
+            value: input.value,
+            suggestions: Array.from(output.children).slice(start).map(function (node) { return node.textContent; }).join("\n")
+          };
+        }
+
+        const colors = complete("color");
+        check(colors.value === "color " && colors.suggestions.includes("vert") && colors.suggestions.includes("bleu") && colors.suggestions.includes("reset") && !colors.suggestions.includes("blue"), "Tab doit afficher les couleurs françaises et reset après color.");
+        const ambiguousColor = complete("color bl");
+        check(ambiguousColor.suggestions.includes("bleu") && ambiguousColor.suggestions.includes("blanc"), "Tab doit proposer les couleurs correspondant au préfixe.");
+        check(complete("color VER").value === "color vert ", "Tab doit compléter une couleur sans tenir compte de la casse.");
+        check(complete("color reset autre").value === "color reset autre", "Tab ne doit pas compléter un second argument de color.");
+        check(complete("color #12").value === "color #12", "Tab ne doit pas modifier un code hexadécimal.");
+        check(complete("hel").value === "help ", "La complétion des commandes doit rester disponible.");
+        check(complete("cd ~/games/ar").value === "cd ~/games/arcade/", "La complétion des chemins doit rester disponible.");
+
+        const topbar = doc.querySelector(".topbar");
+        const statusbar = doc.querySelector(".statusbar");
+        const terminal = doc.getElementById("terminal");
+        function colorsOfInterface() {
+          return {
+            top: app.getComputedStyle(topbar).backgroundColor,
+            bottom: app.getComputedStyle(statusbar).backgroundColor,
+            scrollbar: app.getComputedStyle(terminal).scrollbarColor
+          };
+        }
+        async function waitForInterfaceColors(reference, unchanged) {
+          const deadline = Date.now() + 3000;
+          let current;
+          do {
+            await new Promise(function (resolve) { setTimeout(resolve, 50); });
+            current = colorsOfInterface();
+            if (["top", "bottom", "scrollbar"].every(function (element) {
+              return unchanged ? current[element] === reference[element] : current[element] !== reference[element];
+            })) return current;
+          } while (Date.now() < deadline);
+          throw new Error("Les couleurs de l'interface ne correspondent pas : " + JSON.stringify(current));
+        }
+        const defaultColors = colorsOfInterface();
+        check(run("color blue").includes("Couleur du terminal : blue"), "L'alias anglais doit rester accepté.");
+        const blueColors = await waitForInterfaceColors(defaultColors, false);
+        run("color rouge");
+        const redColors = await waitForInterfaceColors(blueColors, false);
+        ["top", "bottom", "scrollbar"].forEach(function (element) {
+          const blue = blueColors[element].match(/[\d.]+/g).map(Number);
+          const red = redColors[element].match(/[\d.]+/g).map(Number);
+          check(blue[2] > blue[0] && red[0] > red[2], "La teinte de " + element + " doit suivre la couleur choisie.");
+        });
+        run("color reset");
+        await waitForInterfaceColors(defaultColors, true);
+        [["green", "vert"], ["amber", "ambre"], ["blue", "bleu"], ["purple", "violet"], ["red", "rouge"], ["pink", "rose"], ["white", "blanc"]].forEach(function (pair) {
+          run("color " + pair[0]);
+          const aliasColor = doc.getElementById("workstation").style.getPropertyValue("--text");
+          run("color " + pair[1]);
+          check(aliasColor && aliasColor === doc.getElementById("workstation").style.getPropertyValue("--text"), "L'alias " + pair[0] + " doit correspondre à " + pair[1] + ".");
+        });
+        run("color reset");
+
         run("mkdir simple");
         check(run("ls").includes("simple"), "mkdir ne crée pas de dossier.");
         run("mkdir -p projets/demo/nested");

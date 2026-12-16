@@ -8,13 +8,15 @@ Ouvrez `index.html` dans un navigateur moderne, puis cliquez sur le bouton d'ali
 
 Un bref son électronique et un souffle de ventilateur qui s'atténue accompagnent le démarrage. Le son commence après le clic d'alimentation, car les navigateurs demandent une interaction avant d'autoriser l'audio. Si nécessaire, vérifiez aussi le volume de l'onglet et de l'ordinateur.
 
+Pour vérifier la création de fichiers et de dossiers virtuels, ouvrez `tests/virtual-disk.html` dans le navigateur.
+
 ## Interface
 
 | Élément | Fonction |
 | --- | --- |
 | `SON : ON/OFF` | Active ou coupe les clics de frappe et les sons des jeux. Le bourdonnement grave ne joue qu'en mode CRT. |
 | `CRT : ON/OFF` | Déplace latéralement la vue classique hors champ, puis fait entrer le moniteur CRT dans le cadre. Le mode CRT ajoute le verre bombé, le phosphore vert, les reflets, le vignettage et le balayage. Lors de l'événement de débranchement, une faible lueur reste concentrée près de la fiche, sans halo sur la prise murale. À l'extinction, l'image se réduit en ligne lumineuse puis en point. |
-| Événement CRT aléatoire | Une fois par session CRT, l'écran peut se débrancher après un délai aléatoire, hors des parties en cours. Faites glisser la fiche vers la prise murale : elle reste visible brièvement une fois branchée, puis la session reprend. Au clavier, déplacez-la avec les flèches. |
+| Événement CRT aléatoire | Une fois par session CRT, l'écran peut se débrancher après un délai aléatoire, hors des parties en cours. La fiche éclaire légèrement la prise murale quand elle s'en approche et reste accessible dans le cadre. Faites-la glisser vers la prise : elle reste visible brièvement une fois branchée, puis la session reprend. Au clavier, déplacez-la avec les flèches. |
 | Boutons en bas du moniteur CRT | Le bouton gauche quitte la session et éteint la machine; celui de droite active ou coupe le son. |
 | `EFFACER` | Efface le texte affiché, sans supprimer les fichiers virtuels ni l'historique. |
 | Zone du terminal | Saisissez les commandes ici. Le défilement se fait dans le terminal, pas sur la page. |
@@ -125,6 +127,7 @@ Le terminal ne fournit pas d'éditeur de texte ni de redirection vers un fichier
 | --- | --- |
 | `weather` | Donne une météo imaginaire du sous-sol. |
 | `diagnostics` | Lance un autotest humoristique de la mémoire, du phosphore, du ventilateur, du réseau et du café. |
+| `color` | Affiche la couleur actuelle et les choix disponibles. `color bleu` ou `color #80b9ed` colore le texte et, en mode classique, son cadre. `color reset` restaure le style initial. Les noms vert, ambre, orange, bleu, cyan, violet, rouge, rose et blanc sont disponibles; les codes `#RGB` et `#RRGGBB` sont acceptés. La couleur est réinitialisée à l'extinction ou au redémarrage. |
 | `sound` | Affiche l'état du son. `sound true` active les effets audio; `sound false` les coupe. |
 | `crt` | Affiche l'état du mode CRT et du son. `crt true` active le mode CRT; `crt false` revient à l'affichage classique. |
 | `whitenoise` | En mode CRT avec le son activé, affiche des grains noirs et blancs régénérés aléatoirement sur l'écran et joue du bruit blanc jusqu'à la prochaine touche. |
@@ -137,7 +140,7 @@ Le terminal ne fournit pas d'éditeur de texte ni de redirection vers un fichier
 | `true` | Renvoie un succès silencieux. |
 | `false` | Affiche un code de sortie simulé égal à 1. |
 
-Les réponses de `matrix`, `weather`, `diagnostics`, `coffee`, `ping`, `knock` et des mini-jeux changent aléatoirement. `matrix` affiche un flux de caractères suivi d'une réplique aléatoire; les autres commandes ont aussi des commentaires contextuels. Quelques secrets ne sont pas listés par `help` : essayez `knock` et `sudo make me a sandwich`. `fortune` a plusieurs maximes en réserve.
+Les réponses de `matrix`, `weather`, `diagnostics`, `coffee`, `ping`, `knock` et des mini-jeux changent aléatoirement. Les changements de couleur, de son et de mode CRT peuvent aussi susciter un commentaire. `matrix` affiche un flux de caractères suivi d'une réplique aléatoire; les autres commandes ont aussi des commentaires contextuels. Quelques secrets ne sont pas listés par `help` : essayez `knock` et `sudo make me a sandwich`. `fortune` a plusieurs maximes en réserve.
 
 ## Dossiers virtuels et jeux
 
@@ -160,7 +163,8 @@ L'arborescence est simulée et commence dans le dossier personnel :
 |   |   |-- cipher.run
 |   |   |-- hangman.run
 |   |   |-- minesweeper.run
-|   |   `-- pong.run
+|   |   |-- pong.run
+|   |   `-- gta6.run
 |   |-- audio/
 |   |   `-- echoes.run
 |   `-- simulations/
@@ -173,6 +177,8 @@ L'arborescence est simulée et commence dans le dossier personnel :
 ```
 
 Pour découvrir les jeux, essayez `cd ~/games`, puis `ls` ou `cat readme.txt`. Un fichier de jeu ne se lance que depuis son dossier (ou avec son chemin complet). Il suffit ensuite de saisir son nom, sans commande `run`.
+
+`gta6.run` est un faux lancement humoristique aux messages aléatoires, pas le jeu réel ; il propose ensuite un lien vers la boutique officielle.
 
 ### Jeux jouables
 

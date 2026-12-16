@@ -47,11 +47,6 @@
       <path class="crt-power-cable-shadow" id="crt-power-cable-shadow"></path>
       <path class="crt-power-cable-core" id="crt-power-cable-core"></path>
       <path class="crt-power-cable-highlight" id="crt-power-cable-highlight"></path>
-      <g class="crt-power-port" id="crt-power-port">
-        <ellipse cx="-7" cy="0" rx="10" ry="12" fill="#050607" stroke="#42494c" stroke-opacity=".62" stroke-width="1.2"></ellipse>
-        <ellipse cx="-7" cy="0" rx="6" ry="8" fill="#101416" stroke="#202628"></ellipse>
-        <path d="M-13-6v12m4-13v14m4-12v10" stroke="#687074" stroke-opacity=".24" stroke-width=".8"></path>
-      </g>
     </svg>
     <div class="crt-wall-socket" id="crt-wall-socket" aria-hidden="true">
       <svg viewBox="0 0 78 104" focusable="false">
@@ -113,23 +108,47 @@
             <stop offset=".48" stop-color="#8ba8bb" stop-opacity=".05"></stop>
             <stop offset="1" stop-color="#8ba8bb" stop-opacity="0"></stop>
           </radialGradient>
+          <linearGradient id="connected-plug-face" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#41494b"></stop>
+            <stop offset=".35" stop-color="#252d30"></stop>
+            <stop offset="1" stop-color="#101518"></stop>
+          </linearGradient>
+          <linearGradient id="connected-plug-side" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#2c3437"></stop>
+            <stop offset="1" stop-color="#0b1012"></stop>
+          </linearGradient>
         </defs>
-        <ellipse cx="39" cy="96" rx="17" ry="6" fill="url(#plug-glow)"></ellipse>
-        <ellipse cx="40" cy="80" rx="21" ry="7" fill="#020304" opacity=".9"></ellipse>
+        <g class="crt-plug-loose">
+          <ellipse cx="39" cy="96" rx="17" ry="6" fill="url(#plug-glow)"></ellipse>
+          <ellipse cx="40" cy="80" rx="21" ry="7" fill="#020304" opacity=".9"></ellipse>
+        </g>
         <path d="M39 0v19" fill="none" stroke="#030405" stroke-width="10" stroke-linecap="round"></path>
         <path d="M39 0v18" fill="none" stroke="#1b2022" stroke-width="6" stroke-linecap="round"></path>
         <path d="M37 1v12" fill="none" stroke="#656d70" stroke-opacity=".22" stroke-width="1" stroke-linecap="round"></path>
         <circle id="crt-plug-cable-anchor" cx="39" cy="2" r="1" fill="#fff" opacity="0" pointer-events="none"></circle>
-        <path d="M18 23 25 15h25l16 8v45L54 84l-7-4H31l-11-8-4-8z" fill="#030405" stroke="#07090a" stroke-width="2" transform="translate(3 4)"></path>
-        <path d="M50 14 66 22v45L54 84l-9-6V23z" fill="url(#plug-side)" stroke="#454c4f" stroke-opacity=".38" stroke-width="1"></path>
-        <path d="M57 25v38m3-35v32" fill="none" stroke="#747c7f" stroke-opacity=".12" stroke-width=".8"></path>
-        <path d="M20 22 26 15h25q5 0 7 6v44q0 7-7 12l-5 3H31q-7 0-11-7l-3-7V28q0-4 3-6z" fill="url(#plug-rim)" stroke="#62696c" stroke-opacity=".46" stroke-width="1"></path>
-        <path d="M24 23 29 18h20q4 0 5 5v39q0 6-5 10l-4 3H32q-5 0-7-6l-2-5V28q0-3 1-5z" fill="url(#plug-shell)" stroke="#0b0e10"></path>
-        <path d="M28 23v35q0 7 5 10" fill="none" stroke="#92999b" stroke-opacity=".2" stroke-width="1.4" stroke-linecap="round"></path>
-        <path d="M25 25v34" fill="none" stroke="#050708" stroke-opacity=".7" stroke-width="1.2"></path>
-        <path d="M29 70h20" stroke="#090c0e" stroke-width="3"></path>
-        <path d="M29 70c0-2 2-3 4-3h2v24c0 4-5 4-5 0zM44 67h3c3 0 4 1 4 4v20c0 4-5 4-5 0z" fill="url(#plug-metal)" stroke="#151a1c" stroke-width="1"></path>
-        <path d="M31 87v4c0 2 2 2 2 0v-4m13 0v4c0 2 2 2 2 0v-4" fill="none" stroke="#abb0b1" stroke-opacity=".22" stroke-width=".8"></path>
+        <g class="crt-plug-loose">
+          <path d="M18 23 25 15h25l16 8v45L54 84l-7-4H31l-11-8-4-8z" fill="#030405" stroke="#07090a" stroke-width="2" transform="translate(3 4)"></path>
+          <path d="M50 14 66 22v45L54 84l-9-6V23z" fill="url(#plug-side)" stroke="#454c4f" stroke-opacity=".38" stroke-width="1"></path>
+          <path d="M57 25v38m3-35v32" fill="none" stroke="#747c7f" stroke-opacity=".12" stroke-width=".8"></path>
+          <path d="M20 22 26 15h25q5 0 7 6v44q0 7-7 12l-5 3H31q-7 0-11-7l-3-7V28q0-4 3-6z" fill="url(#plug-rim)" stroke="#62696c" stroke-opacity=".46" stroke-width="1"></path>
+          <path d="M24 23 29 18h20q4 0 5 5v39q0 6-5 10l-4 3H32q-5 0-7-6l-2-5V28q0-3 1-5z" fill="url(#plug-shell)" stroke="#0b0e10"></path>
+          <path d="M28 23v35q0 7 5 10" fill="none" stroke="#92999b" stroke-opacity=".2" stroke-width="1.4" stroke-linecap="round"></path>
+          <path d="M25 25v34" fill="none" stroke="#050708" stroke-opacity=".7" stroke-width="1.2"></path>
+          <path d="M29 70h20" stroke="#090c0e" stroke-width="3"></path>
+          <g class="crt-plug-prongs">
+            <path d="M29 70c0-2 2-3 4-3h2v24c0 4-5 4-5 0zM44 67h3c3 0 4 1 4 4v20c0 4-5 4-5 0z" fill="url(#plug-metal)" stroke="#151a1c" stroke-width="1"></path>
+            <path d="M31 87v4c0 2 2 2 2 0v-4m13 0v4c0 2 2 2 2 0v-4" fill="none" stroke="#abb0b1" stroke-opacity=".22" stroke-width=".8"></path>
+          </g>
+        </g>
+        <g class="crt-plug-connected">
+          <path d="M23 27 30 21h24l10 7v43l-8 9H29l-7-6z" fill="#070a0b" stroke="#050708" stroke-width="2"></path>
+          <path d="M49 18 62 25l2 5v38l-8 10-12-8z" fill="url(#connected-plug-side)" stroke="#4b5659" stroke-opacity=".45"></path>
+          <path d="m22 67 11 7h15l8-5v9l-5 5H31l-9-8z" fill="#101719" stroke="#596568" stroke-opacity=".25"></path>
+          <path d="M20 24q0-5 6-7l5-2h17q5 0 7 6v41q0 7-6 10l-4 2H30q-7 0-10-7z" fill="url(#plug-rim)" stroke="#727f82" stroke-opacity=".45"></path>
+          <path d="M24 25q0-4 5-6l4-1h13q5 0 5 5v37q0 6-5 8l-3 2H31q-7 0-7-7z" fill="url(#connected-plug-face)" stroke="#0a0e10"></path>
+          <path d="M27 27v33q0 5 4 7M30 20h15" fill="none" stroke="#a3b0b3" stroke-opacity=".2" stroke-width="1.2" stroke-linecap="round"></path>
+          <path d="M55 29v34m4-32v31" fill="none" stroke="#929da0" stroke-opacity=".13" stroke-width=".8"></path>
+        </g>
       </svg>
     </div>
   </aside>

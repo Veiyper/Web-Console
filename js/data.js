@@ -31,7 +31,8 @@
           "cipher.run": program("cipher", "Déchiffrez un mot avant que la mémoire ne s'efface."),
           "hangman.run": program("hangman", "Retrouvez le mot avant que le signal ne s'éteigne."),
           "minesweeper.run": program("minesweeper", "Démineur 8 × 8, dix mines et cases à repérer."),
-          "pong.run": program("pong", "Affrontez le processeur au tennis de table.")
+          "pong.run": program("pong", "Affrontez le processeur au tennis de table."),
+          "gta6.run": program("gta6", "Un lancement particulièrement ambitieux.")
         }),
         audio: directory({
           "echoes.run": program("echoes", "Un jeu de mémoire sonore avec mode silencieux.")
@@ -93,6 +94,7 @@
     ["tones", "écoute les sons de référence du jeu audio", "tones [1-4]"],
     ["repeat", "réécoute ou répète la séquence sonore", "repeat [1 2 3 4]"],
     ["diagnostics", "lance l'autotest de la machine", "diagnostics"],
+    ["color", "affiche ou modifie la couleur du terminal", "color [COULEUR|#RRGGBB|reset]"],
     ["sound", "affiche ou modifie l'état du son", "sound [true|false]"],
     ["crt", "affiche ou modifie le mode d'affichage", "crt [true|false]"],
     ["whitenoise", "affiche la neige télévisuelle en mode CRT", "whitenoise"],
@@ -120,6 +122,8 @@
     commandCatalog: commandCatalog,
     commandNames: commandCatalog.map(function (entry) { return entry[0]; }),
     createVirtualDisk: createVirtualDisk,
+    directory: directory,
+    file: file,
     pathCompletionCommands: ["cd", "pushd", "ls", "tree", "find", "cat", "less", "head", "tail", "grep", "wc", "stat", "touch", "mkdir", "rm", "rmdir"]
   };
 }());

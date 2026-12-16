@@ -1,7 +1,7 @@
 (function () {
       "use strict";
 
-      const { aliases, bootMessages, commandCatalog, commandNames, createVirtualDisk, pathCompletionCommands } = window.VesperData;
+      const { aliases, bootMessages, commandCatalog, commandNames, createVirtualDisk, directory, file, pathCompletionCommands } = window.VesperData;
       const terminal = document.getElementById("terminal");
       const output = document.getElementById("output");
       const form = document.getElementById("command-form");
@@ -32,7 +32,6 @@
       const crtPowerCableLightGradient = document.getElementById("crt-power-cable-light");
       const crtPowerCableGlowGradient = document.getElementById("crt-power-cable-glow");
       const crtPowerCableHighlightGradient = document.getElementById("crt-power-cable-highlight-light");
-      const crtPowerPort = document.getElementById("crt-power-port");
       const crtWallSocket = document.getElementById("crt-wall-socket");
       const crtLoosePlug = document.getElementById("crt-loose-plug");
       const crtLoosePlugVisual = document.getElementById("crt-loose-plug-visual");
@@ -52,6 +51,22 @@
       let previousPath = [];
       let bootTime = Date.now();
       let soundEnabled = false;
+      let terminalColor = "défaut";
+      const terminalColors = {
+        vert: "#8bcf91", green: "#8bcf91",
+        ambre: "#e5b76d", amber: "#e5b76d",
+        orange: "#eea06a",
+        bleu: "#80b9ed", blue: "#80b9ed",
+        cyan: "#78d8dc",
+        violet: "#bca2ed", purple: "#bca2ed",
+        rouge: "#e88e8e", red: "#e88e8e",
+        rose: "#eaa6ca", pink: "#eaa6ca",
+        blanc: "#e0e6df", white: "#e0e6df"
+      };
+      const terminalColorProperties = [
+        "--text", "--bright", "--green", "--dim", "--line", "--amber", "--error",
+        "--crt-text", "--crt-board", "--color-glow", "--color-glow-strong"
+      ];
       let activeGame = null;
       let crtTransitioning = false;
       let poweringOff = false;
@@ -511,6 +526,11 @@
           appendLine("TONS DE RÉFÉRENCE", "success");
           appendLine("  Sans argument, joue les quatre tons; avec un numéro de 1 à 4, joue uniquement ce ton.");
         }
+        if (requested === "color") {
+          appendLine("COULEURS", "success");
+          appendLine("  Noms : vert, ambre, orange, bleu, cyan, violet, rouge, rose, blanc.");
+          appendLine("  Utilisez un code #RGB ou #RRGGBB, ou « color reset » pour revenir au style initial.");
+        }
         appendLine("NOTE", "success");
         appendLine("  Les commandes sont simulées dans le terminal Vesper; elles ne lancent aucun programme système.");
       }
@@ -786,7 +806,11 @@
           guessedLetters: [],
           mistakes: 0,
           maxMistakes: hangmanStages.length - 1,
-          instructions: appendLine("PENDU — proposez une lettre avec « guess LETTRE ». Échap quitte.", "info"),
+          instructions: appendLine("PENDU — proposez une lettre avec « guess LETTRE ». Échap quitte.\n" + randomItem([
+            "Le dictionnaire a promis de ne rien dévoiler.",
+            "Le clavier recommande de commencer par une lettre.",
+            "La machine a choisi un mot. Elle garde sa meilleure tête de mystère."
+          ]), "info"),
           board: createArcadeBoard("Pendu, mot à découvrir")
         };
         activeGame = game;
@@ -956,6 +980,11 @@
         drawTetrisGame(game);
         game.timer = window.setInterval(function () { advanceTetrisGame(game); }, 460);
         appendLine("TETRIS — flèches gauche/droite, bas pour descendre, haut pour tourner, espace pour lâcher; .. indique la position d'atterrissage, P pause, Échap quitter.", "info");
+        appendLine(randomItem([
+          "Les blocs ont rendez-vous en bas. Ils sont rarement à l'heure.",
+          "La ligne parfaite existe. Le prochain bloc ne le sait pas encore.",
+          "Le rangement est un art. La machine préfère la gravité."
+        ]), "info");
       }
 
       function canPlaceTetrisPiece(game, shape, x, y) {
@@ -1187,7 +1216,11 @@
         };
         activeGame = game;
         drawMinesweeperGame(game);
-        game.instructions = appendLine("DÉMINEUR — reveal CASE ouvre une case; flag CASE pose ou retire un drapeau; man COMMANDE affiche l'aide. Échap quitte.", "info");
+        game.instructions = appendLine("DÉMINEUR — reveal CASE ouvre une case; flag CASE pose ou retire un drapeau; man COMMANDE affiche l'aide. Échap quitte.\n" + randomItem([
+          "Le sol est parfaitement sûr, à dix détails près.",
+          "La machine a caché les mines. Elle refuse de vous donner un plan.",
+          "Ces drapeaux ne garantissent pas une partie de golf tranquille."
+        ]), "info");
       }
 
       function drawMinesweeperGame(game) {
@@ -1335,6 +1368,11 @@
       function startPongGame() {
         activeGame = { type: "pongSetup" };
         appendLine("PONG — choisissez la difficulté du bot de 1 à 5 : 1 débutant, 2 facile, 3 standard, 4 rapide, 5 expert. Saisissez un chiffre; Échap annule.", "info");
+        appendLine(randomItem([
+          "Le processeur a déjà réservé la meilleure raquette.",
+          "L'adversaire s'échauffe en calculant des carrés.",
+          "Le filet est virtuel. La mauvaise foi reste bien réelle."
+        ]), "info");
       }
 
       function startPongMatch(difficulty) {
@@ -1459,6 +1497,39 @@
         drawPongGame(game);
       }
 
+      function resetTerminalColor() {
+        terminalColorProperties.forEach(function (name) { workstation.style.removeProperty(name); });
+        workstation.classList.remove("has-custom-color");
+        terminalColor = "défaut";
+      }
+
+      function setTerminalColor(hex, label) {
+        const rgb = [1, 3, 5].map(function (index) {
+          return parseInt(hex.slice(index, index + 2), 16);
+        });
+        function mix(target, amount) {
+          return "rgb(" + rgb.map(function (channel) {
+            return Math.round(channel + (target - channel) * amount);
+          }).join(", ") + ")";
+        }
+        const values = {
+          "--text": hex,
+          "--bright": mix(255, .28),
+          "--green": hex,
+          "--dim": mix(0, .35),
+          "--line": mix(0, .72),
+          "--amber": hex,
+          "--error": hex,
+          "--crt-text": hex,
+          "--crt-board": mix(255, .28),
+          "--color-glow": "rgba(" + rgb.join(", ") + ", .12)",
+          "--color-glow-strong": "rgba(" + rgb.join(", ") + ", .55)"
+        };
+        Object.keys(values).forEach(function (name) { workstation.style.setProperty(name, values[name]); });
+        workstation.classList.add("has-custom-color");
+        terminalColor = label;
+      }
+
       const handlers = {
         help: function (args) { showHelp(args[0]); },
         man: function (args) { args[0] ? manual(args[0]) : appendLine("Utilisation : man COMMANDE", "error"); },
@@ -1568,26 +1639,21 @@
           if (!paths.length) { appendLine("Utilisation : mkdir [-p] DOSSIER", "error"); return; }
           paths.forEach(function (name) {
             const path = resolvePath(name);
-            const parentInfo = getParent(path);
-            const parent = getNode(parentInfo.path);
             if (parents) {
-              let cursor = [];
-              let failed = false;
-              path.forEach(function (segment) {
-                cursor.push(segment);
-                const existing = getNode(cursor);
-                if (existing) {
-                  if (existing.type !== "directory") failed = true;
-                } else {
-                  const parentNode = getNode(cursor.slice(0, -1));
-                  if (!parentNode || parentNode.type !== "directory") failed = true;
-                  else parentNode.children[segment] = directory({});
-                }
-              });
-              if (failed) appendLine("mkdir: impossible de créer " + name, "error");
+              let current = virtualDisk;
+              for (const segment of path) {
+                if (!current.children[segment]) current.children[segment] = directory({});
+                current = current.children[segment];
+                if (current.type !== "directory") break;
+              }
+              if (current.type !== "directory") appendLine("mkdir: impossible de créer " + name, "error");
             } else if (getNode(path)) appendLine("mkdir: existe déjà : " + name, "error");
-            else if (!path.length || !parent || parent.type !== "directory") appendLine("mkdir: dossier parent introuvable : " + name, "error");
-            else parent.children[parentInfo.name] = directory({});
+            else {
+              const parentInfo = getParent(path);
+              const parent = getNode(parentInfo.path);
+              if (!path.length || !parent || parent.type !== "directory") appendLine("mkdir: dossier parent introuvable : " + name, "error");
+              else parent.children[parentInfo.name] = directory({});
+            }
           });
         },
         rm: function (args) {
@@ -1815,6 +1881,39 @@
             "Diagnostic terminé. Aucun problème détecté que le terminal accepte de reconnaître."
           ]), "info");
         },
+        color: function (args) {
+          if (!args.length) {
+            appendLine("COULEUR : " + terminalColor);
+            appendLine("Couleurs : vert, ambre, orange, bleu, cyan, violet, rouge, rose, blanc.", "info");
+            appendLine("Utilisez « color NOM », « color #RRGGBB » ou « color reset ».", "info");
+            return;
+          }
+          if (args.length !== 1) {
+            appendLine("Utilisation : color [COULEUR|#RRGGBB|reset]", "error");
+            return;
+          }
+          const value = args[0].toLowerCase();
+          if (value === "reset") {
+            resetTerminalColor();
+            appendLine("Couleur initiale rétablie.", "success");
+            return;
+          }
+          let hex = Object.prototype.hasOwnProperty.call(terminalColors, value) ? terminalColors[value] : value;
+          if (/^#[0-9a-f]{3}$/i.test(hex)) {
+            hex = "#" + hex.slice(1).split("").map(function (digit) { return digit + digit; }).join("");
+          }
+          if (!/^#[0-9a-f]{6}$/i.test(hex)) {
+            appendLine("color: couleur inconnue. Utilisez « color » pour afficher les choix.", "error");
+            return;
+          }
+          setTerminalColor(hex, value);
+          appendLine("Couleur du terminal : " + value + ".", "success");
+          appendLine(randomItem([
+            "Le phosphore apprécie ce changement de garde-robe.",
+            "La machine se sent soudain beaucoup plus nuancée.",
+            "Le ventilateur n'a pas encore donné son avis sur cette couleur."
+          ]), "info");
+        },
         sound: function (args) {
           if (args.length > 1 || (args.length === 1 && !/^(true|false)$/i.test(args[0]))) {
             appendLine("Utilisation : sound [true|false]", "error");
@@ -1837,6 +1936,11 @@
           }
           if (enabled) audioEngine.playKeySound("Enter");
           appendLine("Son " + (enabled ? "activé." : "désactivé."), "success");
+          appendLine(randomItem([
+            "Le haut-parleur prend note de votre préférence.",
+            "Le ventilateur prétend ne pas être concerné par ce réglage.",
+            "La machine ajuste son ambiance, sans déplacer les meubles."
+          ]), "info");
         },
         crt: function (args) {
           if (args.length > 1 || (args.length === 1 && !/^(true|false)$/i.test(args[0]))) {
@@ -1849,6 +1953,11 @@
               appendLine("Le mode CRT est déjà " + (requestedMode ? "actif." : "inactif."), "info");
             } else {
               appendLine("Passage au mode CRT " + (requestedMode ? "activé." : "désactivé."), "info");
+              appendLine(randomItem([
+                "L'écran ajuste sa courbure. Le bureau retient son souffle.",
+                "La machine remet ses pixels en rang pour le voyage.",
+                "Le moniteur prend la pose. Merci de ne pas nourrir les électrons."
+              ]), "info");
               transitionCrtMode(requestedMode);
             }
             return;
@@ -1967,6 +2076,41 @@
             "Simulation terminée. Aucune planète n'a été déplacée pendant le calcul."
           ]), "info");
         },
+        gta6: function () {
+          appendLine([
+            "+---------------------------+",
+            "|         GTA   VI          |",
+            "|      VESPER EDITION       |",
+            "+---------------------------+",
+            "| CHARGEMENT : [##########] |",
+            "+---------------------------+"
+          ].join("\n"), "success");
+          const status = appendLine(randomItem([
+            "Préparation de la ville... Le ventilateur cherche ses lunettes de soleil.",
+            "Chargement des voitures... Le lecteur de disquettes demande un garage.",
+            "Installation des palmiers... Merci de patienter jusqu'à la prochaine décennie.",
+            "Connexion à la ville... Le modem essaie de démarrer sa voiture.",
+            "Calcul des graphismes... Un pixel à la fois, on y croit."
+          ]), "info");
+          window.setTimeout(function () {
+            if (!status.isConnected) return;
+            status.textContent = "Erreur : " + randomItem([
+              "cette machine a 64 Ko de RAM. Il manque juste... le reste de Vice City.",
+              "la carte graphique a vu la configuration requise et a pris des vacances.",
+              "la ville entière ne tient pas sur une disquette. Même en la pliant.",
+              "le ventilateur refuse la course-poursuite : il est déjà à fond.",
+              "la voiture a démarré, mais les graphismes attendent encore le bus.",
+              "le téléchargement est presque terminé. Il reste environ une éternité."
+            ]) + "\n";
+            const link = document.createElement("a");
+            link.href = "https://store.rockstargames.com/game/buy-gta-vi";
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = "Voir le vrai jeu sur le Rockstar Store";
+            status.appendChild(link);
+            if (terminalWasAtBottom) scrollToBottom();
+          }, 3500);
+        },
         snake: function () {
           startSnakeGame();
         },
@@ -2023,9 +2167,17 @@
         const plugBounds = crtLoosePlugVisual.getBoundingClientRect();
         if (!frameBounds.width || !plugBounds.width) return;
 
+        const socketBounds = crtWallSocket.getBoundingClientRect();
+        const distance = Math.hypot(
+          plugBounds.left + plugBounds.width / 2 - socketBounds.left - socketBounds.width / 2,
+          plugBounds.top + plugBounds.height / 2 - socketBounds.top - socketBounds.height / 2
+        );
+        const proximity = Math.max(0, 1 - distance / (Math.max(socketBounds.width, socketBounds.height) * 1.3));
+        crtWallSocket.style.setProperty("--socket-light", String(proximity * proximity));
+
         const viewportWidth = Math.max(1, window.innerWidth);
         const viewportHeight = Math.max(1, window.innerHeight);
-        const startX = Math.min(viewportWidth, frameBounds.right - 8);
+        const startX = Math.min(viewportWidth, frameBounds.left + frameBounds.width * .9);
         const startY = frameBounds.top + frameBounds.height * .76;
         const plugConnectionBounds = crtPlugCableAnchor.getBoundingClientRect();
         const endX = plugConnectionBounds.left + plugConnectionBounds.width / 2;
@@ -2048,7 +2200,6 @@
         crtPowerCableShadow.setAttribute("d", path);
         crtPowerCableCore.setAttribute("d", path);
         crtPowerCableHighlight.setAttribute("d", path);
-        crtPowerPort.setAttribute("transform", "translate(" + startX + " " + startY + ")");
       }
 
       function animateCrtPowerCable(duration) {
@@ -2058,6 +2209,10 @@
           updateCrtPowerCable();
           if (!crtPowerEvent.hidden && window.performance.now() < endTime) {
             window.requestAnimationFrame(updateCableFrame);
+          } else if (!crtPowerEvent.hidden) {
+            window.requestAnimationFrame(function () {
+              if (!crtPowerEvent.hidden) updateCrtPowerCable();
+            });
           }
         }
 
@@ -2097,8 +2252,10 @@
         crtLoosePlug.style.removeProperty("--drag-y");
         crtLoosePlugVisual.style.removeProperty("--drag-x");
         crtLoosePlugVisual.style.removeProperty("--drag-y");
+        crtPowerEvent.style.removeProperty("--drag-x");
+        crtPowerEvent.style.removeProperty("--drag-y");
         updateCrtPowerCable();
-        window.requestAnimationFrame(updateCrtPowerCable);
+        animateCrtPowerCable(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 360);
         crtLoosePlug.focus();
 
         const shutdownDelay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 320;
@@ -2151,6 +2308,8 @@
         crtLoosePlug.style.removeProperty("--drag-y");
         crtLoosePlugVisual.style.removeProperty("--drag-x");
         crtLoosePlugVisual.style.removeProperty("--drag-y");
+        crtPowerEvent.style.removeProperty("--drag-x");
+        crtPowerEvent.style.removeProperty("--drag-y");
         const reconnectMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 360;
         animateCrtPowerCable(reconnectMotion);
         crtPowerReconnectTimer = window.setTimeout(function () {
@@ -2174,6 +2333,11 @@
         crtSoundButton.disabled = false;
         document.getElementById("clear-button").disabled = false;
         appendLine("Alimentation rétablie. Session reprise.", "success");
+        appendLine(randomItem([
+          "La prise promet de rester en place. Pour le moment.",
+          "Le courant est revenu. Les électrons font comme si de rien n'était.",
+          "Le moniteur remercie le service de dépannage improvisé."
+        ]), "info");
         appendSpacer();
         if (soundEnabled) audioEngine.startAmbient();
         input.focus();
@@ -2187,15 +2351,46 @@
       }
 
       function setCrtPlugOffset(x, y) {
+        const offset = getCrtPlugOffset();
+        const plug = crtLoosePlug.getBoundingClientRect();
+        const plugShape = crtLoosePlugVisual.querySelector("svg").getBoundingClientRect();
+        const frame = consoleFrame.getBoundingClientRect();
+        const socket = crtWallSocket.getBoundingClientRect();
+        const baseLeft = plug.left - offset.x;
+        const baseTop = plug.top - offset.y;
+        let minLeft = 0;
+        let minTop = 0;
+        const maxLeft = Math.max(0, window.innerWidth - plug.width);
+        const maxTop = Math.max(0, window.innerHeight - plug.height);
+
+        if (socket.left + socket.width / 2 >= frame.right + plug.width / 2) {
+          const margin = Math.min(
+            Math.max(4, plug.left - plugShape.left),
+            socket.left + socket.width / 2 - frame.right - plug.width / 2
+          );
+          minLeft = Math.min(maxLeft, frame.right + margin);
+        } else if (socket.top + socket.height / 2 >= frame.bottom + plug.height / 2) {
+          const margin = Math.min(
+            Math.max(4, plug.top - plugShape.top),
+            socket.top + socket.height / 2 - frame.bottom - plug.height / 2
+          );
+          minTop = Math.min(maxTop, frame.bottom + margin);
+        }
+
+        x = Math.min(maxLeft, Math.max(minLeft, baseLeft + x)) - baseLeft;
+        y = Math.min(maxTop, Math.max(minTop, baseTop + y)) - baseTop;
         crtLoosePlug.style.setProperty("--drag-x", x + "px");
         crtLoosePlug.style.setProperty("--drag-y", y + "px");
         crtLoosePlugVisual.style.setProperty("--drag-x", x + "px");
         crtLoosePlugVisual.style.setProperty("--drag-y", y + "px");
+        crtPowerEvent.style.setProperty("--drag-x", x + "px");
+        crtPowerEvent.style.setProperty("--drag-y", y + "px");
         if (crtPowerDisconnected) updateCrtPowerCable();
       }
 
       function resetSession() {
         clearCrtPowerEventTimers();
+        resetTerminalColor();
         crtPowerEventTriggered = false;
         crtPowerDisconnected = false;
         crtPlugDrag = null;
@@ -2209,6 +2404,8 @@
         crtLoosePlug.style.removeProperty("--drag-y");
         crtLoosePlugVisual.style.removeProperty("--drag-x");
         crtLoosePlugVisual.style.removeProperty("--drag-y");
+        crtPowerEvent.style.removeProperty("--drag-x");
+        crtPowerEvent.style.removeProperty("--drag-y");
         terminal.removeAttribute("aria-hidden");
         consoleFrame.classList.remove("screen-shutdown");
         crtShutdownEffect.hidden = true;
@@ -2618,7 +2815,10 @@
       window.addEventListener("resize", function () {
         const keepBottom = terminalWasAtBottom;
         if (keepBottom) window.requestAnimationFrame(scrollToBottom);
-        if (crtPowerDisconnected) updateCrtPowerCable();
+        if (crtPowerDisconnected) {
+          const offset = getCrtPlugOffset();
+          setCrtPlugOffset(offset.x, offset.y);
+        }
       });
       updateClock();
       window.setInterval(updateClock, 1000);

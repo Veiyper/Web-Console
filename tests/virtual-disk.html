@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Tests du disque virtuel</title>
+</head>
+<body>
+  <pre id="result" data-status="running">Tests en cours...</pre>
+  <iframe id="app" src="../index.html" title="Terminal de test"></iframe>
+  <script>
+    window.addEventListener("load", async function () {
+      const result = document.getElementById("result");
+      try {
+        const app = document.getElementById("app").contentWindow;
+        const doc = app.document;
+        const errors = [];
+        app.addEventListener("error", function (event) { errors.push(event.message); });
+        doc.getElementById("boot-button").click();
+        const deadline = Date.now() + 10000;
+        while (!doc.getElementById("workstation").classList.contains("is-live")) {
+          if (Date.now() > deadline) throw new Error("Le terminal n'a pas démarré.");
+          await new Promise(function (resolve) { setTimeout(resolve, 50); });
+        }
+
+        function run(command) {
+          const output = doc.getElementById("output");
+          const start = output.children.length;
+          doc.getElementById("command-input").value = command;
+          doc.getElementById("command-form").dispatchEvent(new app.Event("submit", { bubbles: true, cancelable: true }));
+          return Array.from(output.children).slice(start).map(function (node) { return node.textContent; }).join("\n");
+        }
+
+        function check(condition, message) {
+          if (!condition) throw new Error(message);
+        }
+
+        run("mkdir simple");
+        check(run("ls").includes("simple"), "mkdir ne crée pas de dossier.");
+        run("mkdir -p projets/demo/nested");
+        run("touch projets/demo/nested/note.txt");
+        check(run("stat projets/demo/nested/note.txt").includes("Type    : file"), "mkdir -p ou touch a échoué.");
+        check(!run("mkdir -p projets/demo/nested").includes("mkdir:"), "mkdir -p doit accepter un dossier existant.");
+        check(run("mkdir simple").includes("existe déjà"), "mkdir doit signaler un dossier existant.");
+        check(run("mkdir absent/enfant").includes("parent introuvable"), "mkdir doit signaler un parent manquant.");
+        check(run("mkdir -p projets/demo/nested/note.txt/enfant").includes("impossible de créer"), "mkdir -p doit refuser un fichier comme parent.");
+        run("touch readme.txt");
+        check(run("cat readme.txt").includes("VESPER"), "touch ne doit pas effacer un fichier existant.");
+        check(run("ls ~/games/arcade").includes("gta6.run"), "Le programme gta6.run est absent du disque virtuel.");
+        check(run("~/games/arcade/gta6.run").includes("GTA   VI"), "Le faux lancement ne s'affiche pas.");
+        await new Promise(function (resolve) { setTimeout(resolve, 3700); });
+        const link = doc.querySelector('#output a[href="https://store.rockstargames.com/game/buy-gta-vi"]');
+        check(doc.getElementById("output").textContent.includes("Erreur : "), "La chute du faux lancement est absente.");
+        check(link && link.target === "_blank", "Le lien vers la boutique officielle est absent.");
+        run("~/games/arcade/gta6.run");
+        run("clear");
+        await new Promise(function (resolve) { setTimeout(resolve, 3700); });
+        check(!doc.getElementById("output").textContent, "Le faux lancement ne doit pas réapparaître après effacement.");
+        check(errors.length === 0, "Erreur JavaScript : " + errors.join(", "));
+        result.dataset.status = "passed";
+        result.textContent = "Tests du disque virtuel réussis.";
+      } catch (error) {
+        result.dataset.status = "failed";
+        result.textContent = error.stack || error.message;
+      }
+    });
+  </script>
+</body>
+</html>

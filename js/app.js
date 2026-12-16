@@ -923,20 +923,22 @@
         const occupiedCells = new Set(game.snake.map(function (part) {
           return part.y * game.width + part.x;
         }));
-        let freeCellCount = 0;
-        let foodX = 0;
-        let foodY = 0;
+        const freeCellCount = game.width * game.height - occupiedCells.size;
+        if (!freeCellCount) {
+          game.food = null;
+          return;
+        }
+        let selected = Math.floor(Math.random() * freeCellCount);
         for (let y = 0; y < game.height; y++) {
           for (let x = 0; x < game.width; x++) {
             if (occupiedCells.has(y * game.width + x)) continue;
-            freeCellCount++;
-            if (Math.random() < 1 / freeCellCount) {
-              foodX = x;
-              foodY = y;
+            if (selected === 0) {
+              game.food = { x: x, y: y };
+              return;
             }
+            selected--;
           }
         }
-        game.food = freeCellCount ? { x: foodX, y: foodY } : null;
       }
 
       function drawSnakeGame(game) {
@@ -2315,7 +2317,6 @@
           plugBounds.top + plugBounds.height / 2 - socketBounds.top - socketBounds.height / 2
         );
         const proximity = Math.max(0, 1 - distance / (Math.max(socketBounds.width, socketBounds.height) * 1.3));
-        crtWallSocket.style.setProperty("--socket-light", String(proximity * proximity));
 
         const viewportWidth = Math.max(1, window.innerWidth);
         const viewportHeight = Math.max(1, window.innerHeight);
@@ -2331,6 +2332,7 @@
           ", " + (endX - deltaX * .22) + " " + (endY + sag) +
           ", " + endX + " " + endY;
 
+        crtWallSocket.style.setProperty("--socket-light", String(proximity * proximity));
         crtPowerCable.setAttribute("viewBox", "0 0 " + viewportWidth + " " + viewportHeight);
         [crtPowerCableLightGradient, crtPowerCableGlowGradient, crtPowerCableHighlightGradient].forEach(function (gradient) {
           gradient.setAttribute("x1", String(startX));
@@ -2445,7 +2447,7 @@
         clearCrtPowerEventTimers();
         crtPowerDisconnected = false;
         crtPowerControls.hidden = true;
-        crtPowerEvent.classList.add("is-connected-preview");
+        crtPowerEvent.classList.add("is-aligning-plug");
         crtLoosePlug.style.removeProperty("--drag-x");
         crtLoosePlug.style.removeProperty("--drag-y");
         crtLoosePlugVisual.style.removeProperty("--drag-x");
@@ -2453,17 +2455,20 @@
         crtPowerEvent.style.removeProperty("--drag-x");
         crtPowerEvent.style.removeProperty("--drag-y");
         const reconnectMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 360;
-        animateCrtPowerCable(reconnectMotion);
+        animateCrtPowerCable(reconnectMotion * 2);
         crtPowerReconnectTimer = window.setTimeout(function () {
-          crtPowerReconnectTimer = null;
-          finishCrtPowerReconnect();
-        }, 850);
+          crtPowerEvent.classList.replace("is-aligning-plug", "is-connected-preview");
+          crtPowerReconnectTimer = window.setTimeout(function () {
+            crtPowerReconnectTimer = null;
+            finishCrtPowerReconnect();
+          }, 850);
+        }, reconnectMotion);
         return true;
       }
 
       function finishCrtPowerReconnect() {
         crtPowerEvent.hidden = true;
-        crtPowerEvent.classList.remove("is-connected-preview");
+        crtPowerEvent.classList.remove("is-aligning-plug", "is-connected-preview");
         workstation.classList.remove("crt-power-outage");
         document.body.classList.remove("crt-power-outage");
         consoleFrame.classList.remove("screen-shutdown");
@@ -2536,7 +2541,7 @@
         crtPowerEventTriggered = false;
         crtPowerDisconnected = false;
         crtPlugDrag = null;
-        crtPowerEvent.classList.remove("is-connected-preview");
+        crtPowerEvent.classList.remove("is-aligning-plug", "is-connected-preview");
         crtPowerEvent.hidden = true;
         crtPowerControls.hidden = true;
         crtPowerMessage.textContent = "";
@@ -2638,7 +2643,7 @@
         poweringOff = true;
         clearCrtPowerEventTimers();
         crtPowerDisconnected = false;
-        crtPowerEvent.classList.remove("is-connected-preview");
+        crtPowerEvent.classList.remove("is-aligning-plug", "is-connected-preview");
         crtPowerEvent.hidden = true;
         crtPowerControls.hidden = true;
         workstation.classList.remove("crt-power-outage");

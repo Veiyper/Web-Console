@@ -13,8 +13,8 @@
     return { type: "directory", children: children };
   }
 
-  function program(command, description) {
-    return { type: "program", command: command, description: description };
+  function program(command) {
+    return { type: "program", command: command };
   }
 
   function createVirtualDisk() {
@@ -29,21 +29,21 @@
       games: directory({
         "readme.txt": file("Les jeux sont des programmes virtuels.\nEntrez dans un dossier avec cd, puis lancez le fichier par son nom.\n\nArcade : snake.run, tetris.run, hotcold.run, cipher.run, hangman.run, minesweeper.run, pong.run, gta6.run\nPendu : guess LETTRE; six erreurs mettent fin à la partie. Seules guess et man sont acceptées; Échap quitte.\nDémineur : minesweeper.run [1|2|3] : 8x8 et 10 mines, 12x12 et 25 mines, ou 16x16 et 50 mines. Niveau 1 par défaut. guess CASE ouvre une case, flag CASE pose un drapeau; reveal reste accepté. man affiche l'aide, Échap quitte.\nPong : choisissez le niveau de 1 à 5 avec guess NOMBRE; flèches haut/bas ou W/S, P ou Espace pour pause, Échap pour quitter.\nJeu de fréquence : guess NOMBRE.\nDéchiffrement : cipher.run [1|2|3|4|5], puis guess MOT; niveau 2 par défaut. Niveau 4 : lettres mélangées; niveau 5 : lettres mélangées et décalées.\nMémoire sonore : guess N N N N pour répondre; tones joue les références et repeat rejoue la séquence."),
         arcade: directory({
-          "snake.run": program("snake", "Un serpent, quelques pixels et une mauvaise idée."),
-          "tetris.run": program("tetris", "Des blocs tombent depuis un ciel très carré."),
-          "hotcold.run": program("hotcold", "Retrouvez la fréquence cachée entre 1 et 50."),
-          "cipher.run": program("cipher", "Déchiffrez un mot avant que la mémoire ne s'efface."),
-          "hangman.run": program("hangman", "Retrouvez le mot avant que le signal ne s'éteigne."),
-          "minesweeper.run": program("minesweeper", "Démineur à trois niveaux : mines et cases à repérer."),
-          "pong.run": program("pong", "Affrontez le processeur au tennis de table."),
-          "gta6.run": program("gta6", "Un lancement particulièrement ambitieux.")
+          "snake.run": program("snake"),
+          "tetris.run": program("tetris"),
+          "hotcold.run": program("hotcold"),
+          "cipher.run": program("cipher"),
+          "hangman.run": program("hangman"),
+          "minesweeper.run": program("minesweeper"),
+          "pong.run": program("pong"),
+          "gta6.run": program("gta6")
         }),
         audio: directory({
-          "echoes.run": program("echoes", "Un jeu de mémoire sonore avec mode silencieux.")
+          "echoes.run": program("echoes")
         }),
         simulations: directory({
-          "maze.run": program("maze", "Un labyrinthe qui change quand vous ne le regardez pas."),
-          "orbit.run": program("orbit", "Une minuscule simulation orbitale.")
+          "maze.run": program("maze"),
+          "orbit.run": program("orbit")
         })
       }),
       system: directory({

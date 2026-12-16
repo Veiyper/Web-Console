@@ -1,7 +1,6 @@
 :root {
       color-scheme: dark;
       --bg: #050906;
-      --panel: #080e0a;
       --line: #1c3023;
       --text: #a4c9a8;
       --bright: #d3f0ce;
@@ -91,6 +90,7 @@
     .crt-power-cable-highlight { stroke: url("#crt-power-cable-highlight-light"); stroke-width: 1.2px; }
 
     .crt-wall-socket,
+    .crt-plug-prongs-visual,
     .crt-loose-plug-visual {
       position: absolute;
       right: var(--crt-power-event-right);
@@ -98,6 +98,7 @@
     }
 
     .crt-wall-socket {
+      z-index: 1;
       bottom: clamp(60px, 6vh, 76px);
       width: 78px;
       height: 104px;
@@ -105,6 +106,7 @@
     }
 
     .crt-wall-socket svg,
+    .crt-plug-prongs-visual svg,
     .crt-loose-plug-visual svg { display: block; width: 100%; height: 100%; }
 
     .crt-wall-socket svg {
@@ -112,6 +114,7 @@
       transform-origin: 50% 55%;
     }
 
+    .crt-plug-prongs-visual,
     .crt-loose-plug-visual,
     .crt-loose-plug {
       right: calc(var(--crt-power-event-right) + 86px);
@@ -121,16 +124,33 @@
       transform: translate(var(--drag-x, 0px), var(--drag-y, 0px));
     }
 
+    .crt-plug-prongs-visual { z-index: 2; }
+
     .crt-loose-plug-visual {
+      z-index: 3;
       filter: drop-shadow(2px 5px 5px rgba(0, 0, 0, .78));
     }
 
     .crt-power-event.is-connected-preview .crt-power-ground-glow { visibility: hidden; }
+    .crt-power-event.is-aligning-plug .crt-plug-prongs-visual,
+    .crt-power-event.is-aligning-plug .crt-loose-plug-visual,
+    .crt-power-event.is-connected-preview .crt-plug-prongs-visual,
     .crt-power-event.is-connected-preview .crt-loose-plug-visual {
-      right: var(--crt-power-event-right);
       bottom: calc(clamp(60px, 6vh, 76px) - 4px);
       transition: right .36s ease, bottom .36s ease, width .36s ease, height .36s ease, transform .36s ease;
     }
+
+    .crt-power-event.is-aligning-plug .crt-plug-prongs-visual,
+    .crt-power-event.is-aligning-plug .crt-loose-plug-visual {
+      right: calc(var(--crt-power-event-right) + 70px);
+    }
+
+    .crt-power-event.is-connected-preview .crt-plug-prongs-visual,
+    .crt-power-event.is-connected-preview .crt-loose-plug-visual {
+      right: var(--crt-power-event-right);
+    }
+
+    .crt-power-event.is-connected-preview .crt-plug-prongs-visual { z-index: 0; }
 
     .crt-loose-plug {
       position: absolute;
@@ -142,44 +162,26 @@
       touch-action: none;
     }
 
+    .crt-plug-prongs-visual svg,
     .crt-loose-plug-visual svg {
       transform: perspective(220px) rotateY(-23deg) rotateX(8deg) rotateZ(-55deg);
       transform-origin: 50% 58%;
       transition: transform .36s ease;
     }
 
+    .crt-power-event.is-aligning-plug .crt-plug-prongs-visual svg,
+    .crt-power-event.is-aligning-plug .crt-loose-plug-visual svg,
+    .crt-power-event.is-connected-preview .crt-plug-prongs-visual svg,
     .crt-power-event.is-connected-preview .crt-loose-plug-visual svg {
-      transform-origin: 50% 50%;
-      animation: crt-plug-turn .36s ease forwards;
+      transform: perspective(220px) rotateY(-12deg) rotateX(4deg) rotateZ(-90deg) scaleY(.78);
     }
 
-    .crt-plug-connected { opacity: 0; }
-    .crt-power-event.is-connected-preview .crt-plug-loose { animation: crt-plug-hide .36s ease forwards; }
-    .crt-power-event.is-connected-preview .crt-plug-connected { animation: crt-plug-show .36s ease forwards; }
-    .crt-power-event.is-connected-preview .crt-plug-prongs {
-      transform-box: fill-box;
-      animation: crt-plug-occlude .28s ease-in forwards;
+    .crt-power-event.is-connected-preview .crt-plug-shadow {
+      animation: crt-plug-shadow-fade .36s ease forwards;
     }
 
-    @keyframes crt-plug-hide {
-      0%, 65% { opacity: 1; }
-      100% { opacity: 0; }
-    }
-
-    @keyframes crt-plug-show {
-      0%, 65% { opacity: 0; }
-      100% { opacity: 1; }
-    }
-
-    @keyframes crt-plug-turn {
-      0% { transform: perspective(220px) rotateY(-23deg) rotateX(8deg) rotateZ(-55deg); }
-      55% { transform: perspective(220px) rotateY(-30deg) rotateX(30deg) rotateZ(-90deg); }
-      100% { transform: perspective(220px) rotateY(-12deg) rotateX(4deg) rotateZ(-90deg); }
-    }
-
-    @keyframes crt-plug-occlude {
-      from { clip-path: inset(0 0 0 0); }
-      to { clip-path: inset(0 0 100% 0); }
+    @keyframes crt-plug-shadow-fade {
+      to { opacity: 0; }
     }
 
     .crt-loose-plug:focus-visible { outline: none; }
@@ -209,14 +211,133 @@
       display: grid;
       place-items: center;
       padding: 24px;
-      background: #020403;
+      background:
+        radial-gradient(ellipse at 50% 81%, rgba(52, 63, 53, .25), transparent 38%),
+        linear-gradient(to bottom, #080d0a 0%, #111914 72%, #090e0b 72.2%, #040705 100%);
       transition: opacity .55s ease, visibility .55s ease;
     }
 
-    .boot-panel {
-      display: grid;
-      place-items: center;
+    .boot-scene {
+      width: min(520px, 85vw);
+      transform-origin: 50% 32%;
+      filter: drop-shadow(0 26px 26px rgba(0, 0, 0, .8));
+      transition: transform 1.15s cubic-bezier(.45, 0, .2, 1);
     }
+
+    .boot-monitor {
+      position: relative;
+      width: 96%;
+      margin: 0 auto;
+      padding: 22px 24px 12px;
+      border: 1px solid #525b50;
+      border-radius: 22px 22px 12px 12px;
+      background: linear-gradient(145deg, #485148 0%, #2c342e 28%, #171e1a 72%, #0c110e 100%);
+      box-shadow: inset 1px 1px rgba(208, 220, 199, .16), inset -5px -5px 12px rgba(0, 0, 0, .55), 0 12px 16px rgba(0, 0, 0, .65);
+    }
+
+    .boot-monitor-glass {
+      position: relative;
+      height: 254px;
+      overflow: hidden;
+      border: 8px solid #101612;
+      border-radius: 35% / 8%;
+      background: radial-gradient(ellipse at 42% 28%, #15261a, #060c08 65%, #020503);
+      box-shadow: inset 0 0 35px #000, 0 1px rgba(199, 215, 187, .13);
+    }
+
+    .boot-monitor-glass::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(125deg, rgba(184, 211, 183, .09), transparent 36%), repeating-linear-gradient(0deg, transparent 0 3px, rgba(0, 0, 0, .2) 3px 4px);
+    }
+
+    .boot-panel {
+      height: 100%;
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .boot-monitor-trim {
+      height: 29px;
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      padding: 0 7px 1px;
+      color: #788276;
+      font: 8px/1 var(--mono);
+      letter-spacing: .16em;
+    }
+
+    .boot-monitor-trim i {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #18251a;
+      box-shadow: 0 0 3px #000;
+    }
+
+    .boot-computer {
+      position: relative;
+      width: 100%;
+      height: 158px;
+      padding: 20px 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      border: 1px solid #444d44;
+      border-radius: 6px 6px 13px 13px;
+      background:
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, .012) 0 1px, transparent 1px 3px),
+        linear-gradient(160deg, #3b443c, #252d27 35%, #151b17 78%, #0a0e0b);
+      box-shadow: inset 0 2px rgba(200, 213, 192, .12), inset 0 -7px 12px rgba(0, 0, 0, .5), 0 14px 15px rgba(0, 0, 0, .65);
+    }
+
+    .boot-computer-details { flex: 1; min-width: 0; align-self: stretch; }
+
+    .boot-drive {
+      width: min(255px, 100%);
+      height: 42px;
+      padding: 6px 10px;
+      border: 2px solid #111713;
+      border-radius: 2px;
+      background: linear-gradient(#1b221c, #29312a 16%, #121813);
+      box-shadow: 0 1px rgba(183, 199, 178, .12), inset 0 2px 6px #080c09;
+      color: #798477;
+      font: 7px/1 var(--mono);
+      letter-spacing: .12em;
+    }
+
+    .boot-drive i {
+      display: block;
+      height: 5px;
+      margin-top: 8px;
+      border-radius: 1px;
+      background: #050805;
+      box-shadow: 0 1px rgba(200, 214, 193, .1);
+    }
+
+    .boot-vents {
+      width: min(180px, 80%);
+      height: 20px;
+      margin-top: 14px;
+      background: repeating-linear-gradient(90deg, #080d09 0 3px, #414b40 3px 4px, transparent 4px 8px);
+      opacity: .8;
+    }
+
+    .boot-machine-label {
+      display: block;
+      margin-top: 9px;
+      color: #98a595;
+      font: 9px/1 var(--mono);
+      letter-spacing: .15em;
+    }
+
+    .boot-machine-label small { color: #687367; font-size: 7px; }
 
     .boot-title {
       display: none;
@@ -259,27 +380,17 @@
     }
 
     .boot-button:active { transform: translateY(2px); }
-    .boot-button:disabled { cursor: default; opacity: .45; }
+    .boot-button:disabled { cursor: default; }
     .boot-log { display: none; }
     .boot-line { animation: boot-line-in .28s ease both; }
     .boot-caption { display: none; }
 
-    .boot-screen.booting .boot-panel {
-      width: min(460px, 100%);
-      min-height: 270px;
-      padding: 26px 28px;
-      border: 1px solid #1c3023;
-      background: #030604;
-      box-shadow: 0 0 70px rgba(58, 113, 67, .1), inset 0 0 55px rgba(37, 76, 43, .06);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-
+    .boot-screen.booting .boot-scene { transform: translateY(96px) scale(1.48); }
+    .boot-screen.booting .boot-monitor-trim i { background: #89d795; box-shadow: 0 0 7px #89d795; }
+    .boot-screen.booting .boot-button { color: #b0e3b4; border-color: #739c79; box-shadow: inset 0 1px rgba(255, 255, 255, .12), 0 0 20px rgba(88, 187, 99, .25); }
     .boot-screen.booting .boot-title { display: flex; }
     .boot-screen.booting .boot-log { display: grid; gap: 4px; margin-top: 20px; color: var(--green); }
     .boot-screen.booting .boot-caption { display: block; margin-top: 28px; color: #38533e; font-size: 10px; letter-spacing: .12em; }
-    .boot-screen.booting .boot-button { display: none; }
 
     .boot-screen.is-dismissed { opacity: 0; visibility: hidden; pointer-events: none; }
 
@@ -1031,9 +1142,6 @@
     }
 
     #command-input::selection { color: var(--bg); background: var(--green); }
-    .cursor-block { display: none; width: 8px; height: 15px; margin-left: 1px; background: var(--green); vertical-align: -2px; animation: blink 1.1s steps(2, start) infinite; }
-    .rebooting .cursor-block { display: inline-block; }
-    @keyframes blink { to { visibility: hidden; } }
     @keyframes crt-caret-blink { to { visibility: hidden; } }
 
     .files {
@@ -1103,6 +1211,7 @@
         width: 44px;
         height: 52px;
       }
+      body.crt-power-outage .crt-plug-prongs-visual,
       body.crt-power-outage .crt-loose-plug-visual,
       body.crt-power-outage .crt-loose-plug {
         right: 62px;
@@ -1116,12 +1225,18 @@
         width: 44px;
         height: 52px;
       }
+      .crt-power-event.is-aligning-plug .crt-plug-prongs-visual,
+      .crt-power-event.is-aligning-plug .crt-loose-plug-visual,
+      .crt-power-event.is-connected-preview .crt-plug-prongs-visual,
       .crt-power-event.is-connected-preview .crt-loose-plug-visual {
-        right: 12px;
         bottom: 12.5px;
         width: 44px;
         height: 63px;
       }
+      .crt-power-event.is-aligning-plug .crt-plug-prongs-visual,
+      .crt-power-event.is-aligning-plug .crt-loose-plug-visual { right: 58px; }
+      .crt-power-event.is-connected-preview .crt-plug-prongs-visual,
+      .crt-power-event.is-connected-preview .crt-loose-plug-visual { right: 12px; }
       .workstation.crt-view.crt-power-outage .frame {
         width: 100%;
         flex-basis: 100%;

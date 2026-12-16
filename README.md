@@ -4,7 +4,7 @@ Vesper simule un terminal rétro, ses fichiers et ses jeux dans le navigateur, s
 
 ## Démarrer
 
-Ouvrez `index.html` dans un navigateur moderne, puis cliquez sur le bouton d'alimentation. Le son démarre après ce clic.
+Ouvrez `index.html` dans un navigateur moderne, puis cliquez sur le bouton d'alimentation de l'ordinateur. La vue se rapproche de l'écran et le son démarre après ce clic.
 
 - `SON` : active ou coupe les effets sonores.
 - `CRT` : active ou quitte la vue cathodique.

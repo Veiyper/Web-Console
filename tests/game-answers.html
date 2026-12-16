@@ -196,6 +196,26 @@
         check(run("guess 3").includes("difficulté 3/5"), "guess doit choisir la difficulté de Pong.");
         escape();
 
+        try {
+          [
+            { random: 0, x: 0, y: 0 },
+            { random: 103.5 / 237, x: 6, y: 5 },
+            { random: 0.999999, x: 19, y: 11 }
+          ].forEach(function (sample) {
+            let calls = 0;
+            app.Math.random = function () { calls++; return sample.random; };
+            run("~/games/arcade/snake.run");
+            const boards = doc.querySelectorAll(".arcade-board");
+            const board = boards[boards.length - 1];
+            const row = board.textContent.split("\n")[sample.y + 2];
+            check(row[sample.x + 1] === "*", "La nourriture doit apparaître sur la case libre sélectionnée.");
+            check(calls === 1, "Le placement de nourriture doit utiliser un seul tirage aléatoire.");
+            escape();
+          });
+        } finally {
+          app.Math.random = originalRandom;
+        }
+
         app.Math.random = function () { return 0; };
         try {
           run("~/games/arcade/snake.run");

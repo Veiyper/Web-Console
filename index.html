@@ -10,16 +10,30 @@
 </head>
 <body>
   <section class="boot-screen" id="boot-screen" aria-label="Écran de démarrage">
-    <div class="boot-panel">
-      <div class="boot-title"><span class="brand-mark" aria-hidden="true"></span> VESPER <span class="divider">/</span> BIOS 4.27</div>
-      <button class="boot-button" id="boot-button" type="button" aria-label="Allumer la machine" title="Allumer la machine">
-        <svg class="power-symbol" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 2.75v8.5"></path>
-          <path d="M7.05 5.85a8.25 8.25 0 1 0 9.9 0"></path>
-        </svg>
-      </button>
-      <div class="boot-log" id="boot-log" aria-live="polite" aria-relevant="additions"></div>
-      <div class="boot-caption">SESSION LOCALE <span class="divider">/</span> TTY-01</div>
+    <div class="boot-scene">
+      <div class="boot-monitor">
+        <div class="boot-monitor-glass">
+          <div class="boot-panel">
+            <div class="boot-title"><span class="brand-mark" aria-hidden="true"></span> VESPER <span class="divider">/</span> BIOS 4.27</div>
+            <div class="boot-log" id="boot-log" aria-live="polite" aria-relevant="additions"></div>
+            <div class="boot-caption">SESSION LOCALE <span class="divider">/</span> TTY-01</div>
+          </div>
+        </div>
+        <div class="boot-monitor-trim" aria-hidden="true"><span>VESPER / DISPLAY 14</span><i></i></div>
+      </div>
+      <div class="boot-computer">
+        <div class="boot-computer-details" aria-hidden="true">
+          <div class="boot-drive"><span>DISK DRIVE / 01</span><i></i></div>
+          <div class="boot-vents"></div>
+          <span class="boot-machine-label">VESPER <small>PERSONAL COMPUTER</small></span>
+        </div>
+        <button class="boot-button" id="boot-button" type="button" aria-label="Allumer la machine" title="Allumer la machine">
+          <svg class="power-symbol" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2.75v8.5"></path>
+            <path d="M7.05 5.85a8.25 8.25 0 1 0 9.9 0"></path>
+          </svg>
+        </button>
+      </div>
     </div>
   </section>
 
@@ -48,6 +62,20 @@
       <path class="crt-power-cable-core" id="crt-power-cable-core"></path>
       <path class="crt-power-cable-highlight" id="crt-power-cable-highlight"></path>
     </svg>
+    <div class="crt-plug-prongs-visual" aria-hidden="true">
+      <svg viewBox="0 0 78 112" focusable="false">
+        <defs>
+          <linearGradient id="plug-metal" x1="0" y1="0" x2="1" y2=".2">
+            <stop offset="0" stop-color="#384145"></stop>
+            <stop offset=".35" stop-color="#737b7f"></stop>
+            <stop offset=".62" stop-color="#444c50"></stop>
+            <stop offset="1" stop-color="#252b2e"></stop>
+          </linearGradient>
+        </defs>
+        <path d="M29 70c0-2 2-3 4-3h2v32c0 4-5 4-5 0zM44 67h3c3 0 4 1 4 4v28c0 4-5 4-5 0z" fill="url(#plug-metal)" stroke="#151a1c" stroke-width="1"></path>
+        <path d="M31 95v4c0 2 2 2 2 0v-4m13 0v4c0 2 2 2 2 0v-4" fill="none" stroke="#abb0b1" stroke-opacity=".22" stroke-width=".8"></path>
+      </svg>
+    </div>
     <div class="crt-wall-socket" id="crt-wall-socket" aria-hidden="true">
       <svg viewBox="0 0 78 104" focusable="false">
         <defs>
@@ -97,28 +125,13 @@
             <stop offset="0" stop-color="#1b2124"></stop>
             <stop offset="1" stop-color="#090c0e"></stop>
           </linearGradient>
-          <linearGradient id="plug-metal" x1="0" y1="0" x2="1" y2=".2">
-            <stop offset="0" stop-color="#384145"></stop>
-            <stop offset=".35" stop-color="#737b7f"></stop>
-            <stop offset=".62" stop-color="#444c50"></stop>
-            <stop offset="1" stop-color="#252b2e"></stop>
-          </linearGradient>
           <radialGradient id="plug-glow">
             <stop offset="0" stop-color="#8ba8bb" stop-opacity=".14"></stop>
             <stop offset=".48" stop-color="#8ba8bb" stop-opacity=".05"></stop>
             <stop offset="1" stop-color="#8ba8bb" stop-opacity="0"></stop>
           </radialGradient>
-          <linearGradient id="connected-plug-face" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#41494b"></stop>
-            <stop offset=".35" stop-color="#252d30"></stop>
-            <stop offset="1" stop-color="#101518"></stop>
-          </linearGradient>
-          <linearGradient id="connected-plug-side" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stop-color="#2c3437"></stop>
-            <stop offset="1" stop-color="#0b1012"></stop>
-          </linearGradient>
         </defs>
-        <g class="crt-plug-loose">
+        <g class="crt-plug-shadow">
           <ellipse cx="39" cy="96" rx="17" ry="6" fill="url(#plug-glow)"></ellipse>
           <ellipse cx="40" cy="80" rx="21" ry="7" fill="#020304" opacity=".9"></ellipse>
         </g>
@@ -126,7 +139,7 @@
         <path d="M39 0v18" fill="none" stroke="#1b2022" stroke-width="6" stroke-linecap="round"></path>
         <path d="M37 1v12" fill="none" stroke="#656d70" stroke-opacity=".22" stroke-width="1" stroke-linecap="round"></path>
         <circle id="crt-plug-cable-anchor" cx="39" cy="2" r="1" fill="#fff" opacity="0" pointer-events="none"></circle>
-        <g class="crt-plug-loose">
+        <g>
           <path d="M18 23 25 15h25l16 8v45L54 84l-7-4H31l-11-8-4-8z" fill="#030405" stroke="#07090a" stroke-width="2" transform="translate(3 4)"></path>
           <path d="M50 14 66 22v45L54 84l-9-6V23z" fill="url(#plug-side)" stroke="#454c4f" stroke-opacity=".38" stroke-width="1"></path>
           <path d="M57 25v38m3-35v32" fill="none" stroke="#747c7f" stroke-opacity=".12" stroke-width=".8"></path>
@@ -135,19 +148,6 @@
           <path d="M28 23v35q0 7 5 10" fill="none" stroke="#92999b" stroke-opacity=".2" stroke-width="1.4" stroke-linecap="round"></path>
           <path d="M25 25v34" fill="none" stroke="#050708" stroke-opacity=".7" stroke-width="1.2"></path>
           <path d="M29 70h20" stroke="#090c0e" stroke-width="3"></path>
-          <g class="crt-plug-prongs">
-            <path d="M29 70c0-2 2-3 4-3h2v24c0 4-5 4-5 0zM44 67h3c3 0 4 1 4 4v20c0 4-5 4-5 0z" fill="url(#plug-metal)" stroke="#151a1c" stroke-width="1"></path>
-            <path d="M31 87v4c0 2 2 2 2 0v-4m13 0v4c0 2 2 2 2 0v-4" fill="none" stroke="#abb0b1" stroke-opacity=".22" stroke-width=".8"></path>
-          </g>
-        </g>
-        <g class="crt-plug-connected">
-          <path d="M23 27 30 21h24l10 7v43l-8 9H29l-7-6z" fill="#070a0b" stroke="#050708" stroke-width="2"></path>
-          <path d="M49 18 62 25l2 5v38l-8 10-12-8z" fill="url(#connected-plug-side)" stroke="#4b5659" stroke-opacity=".45"></path>
-          <path d="m22 67 11 7h15l8-5v9l-5 5H31l-9-8z" fill="#101719" stroke="#596568" stroke-opacity=".25"></path>
-          <path d="M20 24q0-5 6-7l5-2h17q5 0 7 6v41q0 7-6 10l-4 2H30q-7 0-10-7z" fill="url(#plug-rim)" stroke="#727f82" stroke-opacity=".45"></path>
-          <path d="M24 25q0-4 5-6l4-1h13q5 0 5 5v37q0 6-5 8l-3 2H31q-7 0-7-7z" fill="url(#connected-plug-face)" stroke="#0a0e10"></path>
-          <path d="M27 27v33q0 5 4 7M30 20h15" fill="none" stroke="#a3b0b3" stroke-opacity=".2" stroke-width="1.2" stroke-linecap="round"></path>
-          <path d="M55 29v34m4-32v31" fill="none" stroke="#929da0" stroke-opacity=".13" stroke-width=".8"></path>
         </g>
       </svg>
     </div>
@@ -247,7 +247,6 @@
               <input id="command-input" name="command" aria-label="Commande" spellcheck="false" autocapitalize="off" autocomplete="off">
               <span id="command-mirror" aria-hidden="true"></span>
             </span>
-            <span class="cursor-block" aria-hidden="true"></span>
           </form>
         </div>
       </section>

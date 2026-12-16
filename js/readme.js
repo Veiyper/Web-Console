@@ -7,7 +7,7 @@
     "",
     "## D\u00e9marrer",
     "",
-    "Ouvrez `index.html` dans un navigateur moderne, puis cliquez sur le bouton d'alimentation. Le son d\u00e9marre apr\u00e8s ce clic.",
+    "Ouvrez `index.html` dans un navigateur moderne, puis cliquez sur le bouton d'alimentation de l'ordinateur. La vue se rapproche de l'\u00e9cran et le son d\u00e9marre apr\u00e8s ce clic.",
     "",
     "- `SON` : active ou coupe les effets sonores.",
     "- `CRT` : active ou quitte la vue cathodique.",

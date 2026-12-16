@@ -2385,6 +2385,7 @@
         input.disabled = true;
         soundToggle.disabled = true;
         crtToggle.disabled = true;
+        crtExitButton.disabled = true;
         crtSoundButton.disabled = true;
         document.getElementById("clear-button").disabled = true;
         stopWhiteNoiseMode();
@@ -2477,6 +2478,7 @@
         input.disabled = false;
         soundToggle.disabled = false;
         crtToggle.disabled = false;
+        crtExitButton.disabled = false;
         crtSoundButton.disabled = false;
         document.getElementById("clear-button").disabled = false;
         appendLine("Alimentation rétablie. Session reprise.", "success");

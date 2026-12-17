@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Tests de la voix de l'archive</title>
+</head>
+<body>
+  <pre id="result" data-status="running">Tests en cours...</pre>
+  <iframe id="app" src="../index.html" title="Terminal de test" width="1200" height="800"></iframe>
+  <script>
+    window.addEventListener("load", async function () {
+      const result = document.getElementById("result");
+      try {
+        const app = document.getElementById("app").contentWindow;
+        const doc = app.document;
+        const NativeAudio = app.Audio;
+        const NativeAudioContext = app.AudioContext || app.webkitAudioContext;
+        let starts = 0;
+        let stops = 0;
+        let noiseStarts = 0;
+        let oscillatorStarts = 0;
+        let unplugBuffer = null;
+        let currentVoice = null;
+        if (!NativeAudioContext) throw new Error("Web Audio est indisponible.");
+        app.AudioContext = function () {
+          const context = new NativeAudioContext();
+          const createBufferSource = context.createBufferSource.bind(context);
+          context.createBufferSource = function () {
+            const source = createBufferSource();
+            const start = source.start.bind(source);
+            source.start = function () {
+              noiseStarts++;
+              if (!source.loop && source.buffer && source.buffer.duration > 0.4 && source.buffer.duration < 0.5) {
+                unplugBuffer = source.buffer;
+              }
+              return start.apply(null, arguments);
+            };
+            return source;
+          };
+          const createOscillator = context.createOscillator.bind(context);
+          context.createOscillator = function () {
+            const oscillator = createOscillator();
+            const start = oscillator.start.bind(oscillator);
+            oscillator.start = function () {
+              oscillatorStarts++;
+              return start.apply(null, arguments);
+            };
+            return oscillator;
+          };
+          return context;
+        };
+        app.Audio = function (src) {
+          const voice = new NativeAudio(src);
+          const pause = voice.pause.bind(voice);
+          voice.play = function () {
+            starts++;
+            currentVoice = voice;
+            return Promise.resolve();
+          };
+          voice.pause = function () {
+            stops++;
+            pause();
+          };
+          return voice;
+        };
+        const matchMedia = app.matchMedia.bind(app);
+        app.matchMedia = function (query) {
+          return query === "(prefers-reduced-motion: reduce)" ? { matches: true } : matchMedia(query);
+        };
+        const errors = [];
+        app.addEventListener("error", function (event) { errors.push(event.message); });
+
+        function check(condition, message) {
+          if (!condition) throw new Error(message);
+        }
+        function run(command) {
+          doc.getElementById("command-input").value = command;
+          doc.getElementById("command-form").dispatchEvent(new app.Event("submit", { bubbles: true, cancelable: true }));
+        }
+        async function waitFor(condition, message) {
+          const deadline = Date.now() + 10000;
+          while (!condition()) {
+            if (Date.now() > deadline) throw new Error(message);
+            await new Promise(function (resolve) { setTimeout(resolve, 25); });
+          }
+        }
+        async function reconnect() {
+          const plug = doc.getElementById("crt-loose-plug");
+          const socket = doc.getElementById("crt-wall-socket");
+          const previousNoiseStarts = noiseStarts;
+          plug.getBoundingClientRect = socket.getBoundingClientRect.bind(socket);
+          plug.dispatchEvent(new app.MouseEvent("click", { bubbles: true, detail: 0 }));
+          const contactNoiseStarts = noiseStarts - previousNoiseStarts;
+          delete plug.getBoundingClientRect;
+          await waitFor(function () { return doc.getElementById("crt-power-event").hidden; }, "Le branchement a échoué.");
+          return contactNoiseStarts;
+        }
+        async function unplug() {
+          const previousNoiseStarts = noiseStarts;
+          run("unplug");
+          await waitFor(function () { return !doc.getElementById("crt-power-event").hidden; }, "Le débranchement a échoué.");
+          return noiseStarts - previousNoiseStarts;
+        }
+
+        const recording = new NativeAudio("assets/audio/archive-voice.wav");
+        await new Promise(function (resolve, reject) {
+          recording.addEventListener("loadedmetadata", resolve, { once: true });
+          recording.addEventListener("error", function () { reject(new Error("Le fichier de la voix est introuvable ou illisible.")); }, { once: true });
+          recording.load();
+        });
+        check(recording.duration > 0 && recording.duration < 4, "La voix doit être un enregistrement court.");
+        doc.getElementById("boot-button").click();
+        await waitFor(function () { return doc.getElementById("boot-screen").hidden; }, "Le terminal n'a pas démarré.");
+        check(doc.getElementById("sound-toggle").getAttribute("aria-pressed") === "true", "Le son doit être disponible pour ce test.");
+        const oscillatorsBeforeCrt = oscillatorStarts;
+        const noiseBeforeCrt = noiseStarts;
+        run("crt true");
+        check(oscillatorStarts === oscillatorsBeforeCrt && noiseStarts === noiseBeforeCrt,
+          "Le mode CRT ne doit pas démarrer de bourdonnement continu.");
+        run("sound false");
+        run("sound true");
+        check(oscillatorStarts === oscillatorsBeforeCrt + 1 && noiseStarts === noiseBeforeCrt + 1,
+          "Réactiver le son en mode CRT doit jouer uniquement le clic de confirmation.");
+        check(await unplug() === 1 && starts === 0, "Avant la découverte, la panne doit jouer le bruit de débranchement sans voix.");
+        check(Boolean(unplugBuffer), "Le bruit de débranchement est absent.");
+        const samples = unplugBuffer.getChannelData(0);
+        const rate = unplugBuffer.sampleRate;
+        function peak(from, to) {
+          let value = 0;
+          for (let i = Math.floor(from * rate); i < Math.min(samples.length, Math.floor(to * rate)); i++) {
+            value = Math.max(value, Math.abs(samples[i]));
+          }
+          return value;
+        }
+        check(peak(0, 0.012) > 0 && peak(0.05, 0.15) === 0 && peak(0.18, 0.4) > 0, "Les crépitements doivent suivre le clic avec une pause audible.");
+        const plug = doc.getElementById("crt-loose-plug");
+        const beforeInvalidReconnect = noiseStarts;
+        plug.getBoundingClientRect = function () { return { left: -1000, top: -1000, width: 1, height: 1 }; };
+        plug.dispatchEvent(new app.MouseEvent("click", { bubbles: true, detail: 0 }));
+        delete plug.getBoundingClientRect;
+        check(noiseStarts === beforeInvalidReconnect, "Un branchement manqué ne doit pas jouer le son de contact.");
+        const oscillatorsBeforeReconnect = oscillatorStarts;
+        check(await reconnect() === 1 && oscillatorStarts === oscillatorsBeforeReconnect + 1,
+          "Un branchement réussi doit jouer le contact sans relancer de bourdonnement.");
+
+        run("crt false");
+        run("cd ~/.sillage");
+        run("sound false");
+        run("crt true");
+        check(await unplug() === 0 && starts === 0, "La panne doit rester silencieuse si le son est désactivé.");
+        check(await reconnect() === 0, "Le rebranchement doit rester silencieux si le son est désactivé.");
+
+        run("crt false");
+        run("sound true");
+        run("crt true");
+        check(await unplug() === 0 && starts === 1 && stops === 0 && currentVoice.volume <= 0.06 && !currentVoice.loop, "La première panne après découverte doit jouer uniquement la voix.");
+        currentVoice.dispatchEvent(new app.Event("ended"));
+        check(await reconnect() === 1, "Le rebranchement doit jouer son bruit même après la voix.");
+        check(stops === 0, "Une voix déjà terminée ne doit pas être relancée ou interrompue.");
+        run("crt false");
+        run("crt true");
+        check(await unplug() === 1 && starts === 1, "Les pannes suivantes doivent jouer le débranchement, sans répéter la voix.");
+        await reconnect();
+
+        run("reboot");
+        await waitFor(function () { return doc.getElementById("boot-screen").hidden; }, "Le terminal n'a pas redémarré.");
+        run("cd ~/.sillage");
+        run("crt true");
+        check(await unplug() === 0 && starts === 2, "La voix doit être de nouveau disponible après un redémarrage.");
+        await reconnect();
+        check(stops === 1, "La voix doit s'arrêter si la fiche est rebranchée pendant la lecture.");
+        check(errors.length === 0, "Erreur JavaScript : " + errors.join(", "));
+
+        result.dataset.status = "passed";
+        result.textContent = "Tests de la voix de l'archive réussis.";
+      } catch (error) {
+        result.dataset.status = "failed";
+        result.textContent = error.stack || error.message;
+      }
+    });
+  </script>
+</body>
+</html>

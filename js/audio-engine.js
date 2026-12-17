@@ -3,8 +3,8 @@
 
   function createAudioEngine(onUnavailable, onBlocked) {
     let audioContext = null;
-    let ambientNodes = null;
     let whiteNoiseNodes = null;
+    let archiveVoice = null;
 
     function start() {
       if (!audioContext) {
@@ -55,6 +55,87 @@
       noise.stop(now + duration);
       oscillator.start(now);
       oscillator.stop(now + duration);
+    }
+
+    function playUnplugSound() {
+      if (!start()) return;
+      const now = audioContext.currentTime;
+      const duration = 0.46;
+      const buffer = audioContext.createBuffer(1, Math.ceil(audioContext.sampleRate * duration), audioContext.sampleRate);
+      const samples = buffer.getChannelData(0);
+      const bursts = [0.17, 0.24, 0.31, 0.39];
+      for (let i = 0; i < samples.length; i++) {
+        const time = i / audioContext.sampleRate;
+        let envelope = time < 0.012 ? 0.45 * (1 - time / 0.012) : 0;
+        for (let j = 0; j < bursts.length; j++) {
+          const age = time - bursts[j];
+          if (age >= 0 && age < 0.025) envelope += (1 - age / 0.025) * 0.35;
+        }
+        samples[i] = (Math.random() * 2 - 1) * envelope;
+      }
+
+      const noise = audioContext.createBufferSource();
+      const filter = audioContext.createBiquadFilter();
+      const noiseGain = audioContext.createGain();
+      const click = audioContext.createOscillator();
+      const clickGain = audioContext.createGain();
+      noise.buffer = buffer;
+      filter.type = "highpass";
+      filter.frequency.value = 1400;
+      noiseGain.gain.value = 0.022;
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(audioContext.destination);
+      click.type = "triangle";
+      click.frequency.setValueAtTime(165, now);
+      click.frequency.exponentialRampToValueAtTime(65, now + 0.08);
+      clickGain.gain.setValueAtTime(0.0001, now);
+      clickGain.gain.exponentialRampToValueAtTime(0.024, now + 0.004);
+      clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+      click.connect(clickGain);
+      clickGain.connect(audioContext.destination);
+      noise.start(now);
+      noise.stop(now + duration);
+      click.start(now);
+      click.stop(now + 0.1);
+    }
+
+    function playReconnectSound() {
+      if (!start()) return;
+      const now = audioContext.currentTime;
+      const duration = 0.16;
+      const buffer = audioContext.createBuffer(1, Math.ceil(audioContext.sampleRate * duration), audioContext.sampleRate);
+      const samples = buffer.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) {
+        const time = i / audioContext.sampleRate;
+        const first = time < 0.018 ? 1 - time / 0.018 : 0;
+        const second = time >= 0.07 && time < 0.09 ? 0.6 * (1 - (time - 0.07) / 0.02) : 0;
+        samples[i] = (Math.random() * 2 - 1) * (first + second);
+      }
+      const noise = audioContext.createBufferSource();
+      const filter = audioContext.createBiquadFilter();
+      const noiseGain = audioContext.createGain();
+      const click = audioContext.createOscillator();
+      const clickGain = audioContext.createGain();
+      noise.buffer = buffer;
+      filter.type = "highpass";
+      filter.frequency.value = 1000;
+      noiseGain.gain.value = 0.016;
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(audioContext.destination);
+      click.type = "triangle";
+      click.frequency.setValueAtTime(210, now);
+      click.frequency.exponentialRampToValueAtTime(100, now + 0.09);
+      clickGain.gain.setValueAtTime(0.0001, now);
+      clickGain.gain.exponentialRampToValueAtTime(0.02, now + 0.004);
+      clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+      click.connect(clickGain);
+      clickGain.connect(audioContext.destination);
+      noise.start(now);
+      noise.stop(now + duration);
+      click.start(now);
+      click.stop(now + 0.11);
     }
 
     function playBootSound() {
@@ -132,6 +213,33 @@
       window.setTimeout(function () { nodes.source.stop(); }, 140);
     }
 
+    function startArchiveVoice() {
+      if (archiveVoice) return;
+      const voice = new Audio("assets/audio/archive-voice.wav");
+      voice.volume = 0.02;
+      archiveVoice = voice;
+      voice.addEventListener("ended", function () {
+        if (archiveVoice === voice) archiveVoice = null;
+      });
+      voice.addEventListener("error", function () {
+        if (archiveVoice !== voice) return;
+        archiveVoice = null;
+        onBlocked(new Error("Le fichier audio de l'archive est illisible ou introuvable."));
+      });
+      voice.play().catch(function (error) {
+        if (archiveVoice !== voice) return;
+        archiveVoice = null;
+        onBlocked(error);
+      });
+    }
+
+    function stopArchiveVoice() {
+      if (!archiveVoice) return;
+      const voice = archiveVoice;
+      archiveVoice = null;
+      voice.pause();
+    }
+
     function playTone(frequency, startTime, duration) {
       const oscillator = audioContext.createOscillator();
       const gain = audioContext.createGain();
@@ -155,63 +263,15 @@
       });
     }
 
-    function startAmbient() {
-      if (ambientNodes || !start()) return;
-      const oscillator = audioContext.createOscillator();
-      const overtone = audioContext.createOscillator();
-      const toneGain = audioContext.createGain();
-      const overtoneGain = audioContext.createGain();
-      const filter = audioContext.createBiquadFilter();
-      const noiseGain = audioContext.createGain();
-      const buffer = audioContext.createBuffer(1, audioContext.sampleRate, audioContext.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.16;
-      const noise = audioContext.createBufferSource();
-      noise.buffer = buffer;
-      noise.loop = true;
-      filter.type = "lowpass";
-      filter.frequency.value = 420;
-      oscillator.type = "sine";
-      oscillator.frequency.value = 58;
-      overtone.type = "sine";
-      overtone.frequency.value = 116;
-      toneGain.gain.value = 0.008;
-      overtoneGain.gain.value = 0.0035;
-      noiseGain.gain.value = 0.004;
-      oscillator.connect(toneGain);
-      toneGain.connect(audioContext.destination);
-      overtone.connect(overtoneGain);
-      overtoneGain.connect(audioContext.destination);
-      noise.connect(filter);
-      filter.connect(noiseGain);
-      noiseGain.connect(audioContext.destination);
-      oscillator.start();
-      overtone.start();
-      noise.start();
-      ambientNodes = { oscillator: oscillator, overtone: overtone, toneGain: toneGain, overtoneGain: overtoneGain, noise: noise, noiseGain: noiseGain };
-    }
-
-    function stopAmbient() {
-      if (!ambientNodes) return;
-      ambientNodes.toneGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.04);
-      ambientNodes.overtoneGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.04);
-      ambientNodes.noiseGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.04);
-      const nodes = ambientNodes;
-      ambientNodes = null;
-      window.setTimeout(function () {
-        nodes.oscillator.stop();
-        nodes.overtone.stop();
-        nodes.noise.stop();
-      }, 220);
-    }
-
     return {
       playEchoSequence: playEchoSequence,
       playBootSound: playBootSound,
       playKeySound: playKeySound,
+      playUnplugSound: playUnplugSound,
+      playReconnectSound: playReconnectSound,
       start: start,
-      startAmbient: startAmbient,
-      stopAmbient: stopAmbient,
+      startArchiveVoice: startArchiveVoice,
+      stopArchiveVoice: stopArchiveVoice,
       startWhiteNoise: startWhiteNoise,
       stopWhiteNoise: stopWhiteNoise
     };

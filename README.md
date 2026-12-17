@@ -12,7 +12,7 @@ Ouvrez `index.html` dans un navigateur moderne, puis cliquez sur le bouton d'ali
 - `exit` : éteint et réinitialise la session.
 - `reboot` : réinitialise et redémarre la session.
 
-En mode CRT, l'écran peut se débrancher une fois par session, hors des parties. Faites glisser la fiche vers la prise ou utilisez les flèches pour la déplacer : la session reprend après le branchement. Les boutons du moniteur permettent aussi d'éteindre la machine ou de régler le son.
+En mode CRT, l'écran peut se débrancher une fois par session, hors des parties. Faites glisser la fiche vers la prise ou utilisez les flèches pour la déplacer : la session reprend après le branchement. Si le son est activé, des bruits accompagnent le débranchement et le rebranchement ; selon vos découvertes, un autre son peut remplacer le premier une fois par session. Les boutons du moniteur permettent aussi d'éteindre la machine ou de régler le son.
 
 ## Utiliser le terminal
 
@@ -27,6 +27,8 @@ Exemples : `hel<Tab>` complète `help`, `color<Tab>` affiche les couleurs et `cd
 
 `help` liste les commandes ; `man COMMANDE` ou `help COMMANDE` explique leur usage.
 Pour lire ce guide dans le terminal, saisissez `cat ~/readme.txt`.
+
+Vesper garde aussi quelques archives à découvrir. Certaines ne figurent pas dans les listes, même avec `-a`, tant qu'elles n'ont pas été découvertes ; les indices et les transcriptions restent accessibles sans le son.
 
 ## Commandes
 
@@ -112,7 +114,7 @@ Les commandes et fichiers sont simulés : ils n'accèdent pas aux fichiers de l'
 
 Les fichiers virtuels, l'historique et les parties restent en mémoire. `exit`, `reboot`, l'actualisation ou la fermeture de la page réinitialisent la session.
 
-Pour lancer les tests, ouvrez `tests/virtual-disk.html` ou `tests/game-answers.html` dans le navigateur.
+Pour lancer les tests du disque et des jeux, ouvrez `tests/virtual-disk.html` ou `tests/game-answers.html` dans le navigateur. Pour tester la lecture audio, démarrez `python -m http.server 8000` à la racine puis ouvrez `http://localhost:8000/tests/archive-audio.html`.
 
 ## Fichiers du projet
 
@@ -123,5 +125,6 @@ Pour lancer les tests, ouvrez `tests/virtual-disk.html` ou `tests/game-answers.h
 - `js/readme.js` : copie du guide pour le disque virtuel.
 - `js/audio-engine.js` : effets sonores.
 - `assets/favicon.svg` : icône du site.
+- `assets/audio/` : enregistrements sonores.
 
 Après modification de ce guide, synchronisez sa copie avec `python scripts\sync_readme.py`. Ajoutez `--check` pour vérifier la synchronisation.

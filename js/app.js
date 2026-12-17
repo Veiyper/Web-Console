@@ -1,7 +1,7 @@
 (function () {
       "use strict";
 
-      const { aliases, bootMessages, commandCatalog, commandNames, createVirtualDisk, directory, file, pathCompletionCommands } = window.VesperData;
+      const { aliases, archiveRecording, bootMessages, commandCatalog, commandNames, createVirtualDisk, directory, file, pathCompletionCommands } = window.VesperData;
       const terminal = document.getElementById("terminal");
       const output = document.getElementById("output");
       const form = document.getElementById("command-form");
@@ -79,6 +79,9 @@
       let crtPowerReconnectTimer = null;
       let crtPowerShutdownTimer = null;
       let crtPowerEventTriggered = false;
+      let archiveEventTimer = null;
+      let archiveDiscovered = false;
+      let archiveVoicePlayed = false;
       let crtPowerDisconnected = false;
       let crtPlugDrag = null;
       let consecutiveTrueCount = 0;
@@ -97,9 +100,9 @@
           soundToggle.textContent = "SON : OFF";
           crtSoundButton.setAttribute("aria-pressed", "false");
           soundStatus.textContent = "AUDIO BLOQUÉ";
-          audioEngine.stopAmbient();
+          audioEngine.stopArchiveVoice();
           stopWhiteNoiseMode();
-          appendLine("Le navigateur a bloqué l'audio : " + error.message, "error");
+          appendLine("Audio interrompu : " + error.message, "error");
         }
       );
 
@@ -110,6 +113,14 @@
       function updatePrompt() {
         promptLabel.textContent = currentPrompt();
         cwdStatus.textContent = formatPath(currentPath) + (currentPath.length === 0 ? "/" : "");
+        const archive = virtualDisk.children[".sillage"];
+        if (currentPath[0] === ".sillage" && archive && archive.concealed) {
+          archiveDiscovered = true;
+          archive.concealed = false;
+          archive.revealed = true;
+          if (archiveEventTimer !== null) window.clearTimeout(archiveEventTimer);
+          archiveEventTimer = null;
+        }
       }
 
       function formatPath(path) {
@@ -148,7 +159,10 @@
       function sortedNames(node, showHidden) {
         if (!node || node.type !== "directory") return [];
         return Object.keys(node.children)
-          .filter(function (name) { return showHidden || name.charAt(0) !== "."; })
+          .filter(function (name) {
+            const child = node.children[name];
+            return !child.concealed && (showHidden || child.revealed || name.charAt(0) !== ".");
+          })
           .sort(function (a, b) { return a.localeCompare(b); });
       }
 
@@ -588,6 +602,12 @@
               return String(index + 1).padStart(3, " ") + "  " + line;
             }));
           } else appendLine(content);
+          if (path.length === 2 && path[0] === "docs" && path[1] === "logbook.txt" && Math.random() < 0.1) {
+            appendLine("C'est drôle. Je me souviens exactement de ce silence.", "info");
+          }
+          if (path.length === 2 && path[0] === ".sillage" && path[1] === "04_bande.txt" && Math.random() < 0.1) {
+            appendLine("Je ne sais plus laquelle des voix était la bonne.", "info");
+          }
         });
       }
 
@@ -601,16 +621,17 @@
         });
       }
 
-      function wildcardMatch(name, pattern) {
+      function wildcardPattern(pattern) {
         const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
-        return new RegExp("^" + escaped + "$", "i").test(name);
+        return new RegExp("^" + escaped + "$", "i");
       }
 
       function collectFindResults(node, path, pattern, results) {
         if (!node || node.type !== "directory") return;
         Object.keys(node.children).sort().forEach(function (name) {
+          if (node.children[name].concealed) return;
           const childPath = path.concat(name);
-          if (wildcardMatch(name, pattern)) results.push(formatPath(childPath));
+          if (pattern.test(name)) results.push(formatPath(childPath));
           if (node.children[name].type === "directory") {
             collectFindResults(node.children[name], childPath, pattern, results);
           }
@@ -660,12 +681,10 @@
             stopWhiteNoiseMode();
             return;
           }
-          if (document.body.classList.contains("crt-view")) audioEngine.startAmbient();
-          else audioEngine.stopAmbient();
           if (whiteNoiseActive) audioEngine.startWhiteNoise();
         } else {
-          audioEngine.stopAmbient();
           audioEngine.stopWhiteNoise();
+          audioEngine.stopArchiveVoice();
         }
       }
 
@@ -753,6 +772,11 @@
             ? "Pendant le démineur, seules guess CASE, reveal CASE, flag CASE et man COMMANDE sont disponibles. Échap quitte."
             : "Pendant le pendu, seules guess LETTRE et man COMMANDE sont disponibles. Échap quitte.";
           appendLine(restriction, "error");
+        } else if (command === "signal") {
+          if (expanded.length) appendLine("Utilisation : signal", "error");
+          else if (activeGame || crtTransitioning || crtPowerDisconnected || !crtTestPattern.hidden) {
+            appendLine("La bande ne peut pas être lancée maintenant.", "error");
+          } else playArchiveEvent();
         } else if (command === "unplug") {
           if (expanded.length) appendLine("Utilisation : unplug", "error");
           else if (!consoleFrame.classList.contains("crt-mode")) appendLine("Le débranchement ne fonctionne qu'en mode CRT.", "error");
@@ -1601,6 +1625,9 @@
           const node = getNode(next);
           if (!node || node.type !== "directory") {
             appendLine("cd: dossier introuvable : " + args[0], "error");
+            if (!node && next.length === 1 && next[0] === "sillage") {
+              appendLine("Les noms des dossiers cachés commencent par un point.", "info");
+            }
             return;
           }
           previousPath = currentPath.slice();
@@ -1633,8 +1660,9 @@
           const node = getNode(path);
           if (!node) { appendLine("find: chemin introuvable : " + pathArg, "error"); return; }
           const results = [];
-          if (node.type === "directory") collectFindResults(node, path, pattern, results);
-          else if (wildcardMatch(path[path.length - 1], pattern)) results.push(formatPath(path));
+          const matcher = wildcardPattern(pattern);
+          if (node.type === "directory") collectFindResults(node, path, matcher, results);
+          else if (matcher.test(path[path.length - 1])) results.push(formatPath(path));
           if (results.length) appendLines(results);
           else appendLine("Aucun résultat pour « " + pattern + " ».", "info");
         },
@@ -1819,7 +1847,7 @@
         weather: function () {
           const conditions = ["bruine de pixels", "brouillard magnétique", "éclaircies phosphorescentes", "pluie légère sur le toit"];
           appendLine("Météo du sous-sol : " + randomItem(conditions) + ".");
-          appendLine(randomItem([
+          appendLine(Math.random() < 0.1 ? "Il y avait du vent, ce soir-là. Je crois." : randomItem([
             "Température du terminal : 19 °C. Probabilité de café : élevée.",
             "Le vent souffle du ventilateur vers le dossier docs.",
             "Indice UV : nul. Le soleil n'a pas trouvé le sous-sol.",
@@ -1859,6 +1887,7 @@
           activeGame.attempts++;
           if (value === activeGame.target) {
             appendLine("Fréquence trouvée en " + activeGame.attempts + " tentative(s). Le ventilateur applaudit en silence.", "success");
+            if (Math.random() < 0.1) appendLine("Cette fréquence ne devrait plus répondre. Enfin… bien joué !", "info");
             activeGame = null;
           } else if (activeGame.attempts >= 8) {
             appendLine("Mémoire saturée. La fréquence était " + activeGame.target + ". La machine prétend que c'était un test.", "info");
@@ -2297,6 +2326,31 @@
         appendSpacer();
       }
 
+      function playArchiveEvent() {
+        appendLine("[LECTURE D'UNE BANDE NON IDENTIFIÉE]", "info");
+        appendLines(archiveRecording);
+        appendLine("Désolé pour l'interruption ! Une vieille bande, sûrement. Enfin… je ne l'avais jamais entendue.", "info");
+        appendLine("Il y a peut-être quelque chose à son sujet dans ~/docs/logbook.txt.", "info");
+        scheduleArchiveEvent(180000);
+      }
+
+      function scheduleArchiveEvent(delay) {
+        if (archiveEventTimer !== null) window.clearTimeout(archiveEventTimer);
+        archiveEventTimer = null;
+        if (archiveDiscovered || poweringOff) return;
+        archiveEventTimer = window.setTimeout(function () {
+          archiveEventTimer = null;
+          if (archiveDiscovered || poweringOff || !workstation.classList.contains("is-live")) return;
+          if (document.hidden || activeGame || input.value.trim() || !terminalWasAtBottom ||
+              crtTransitioning || crtPowerDisconnected || !crtTestPattern.hidden) {
+            scheduleArchiveEvent(10000);
+            return;
+          }
+          playArchiveEvent();
+          appendSpacer();
+        }, delay);
+      }
+
       function clearCrtPowerEventTimers() {
         if (crtPowerEventTimer !== null) window.clearTimeout(crtPowerEventTimer);
         if (crtPowerReconnectTimer !== null) window.clearTimeout(crtPowerReconnectTimer);
@@ -2389,7 +2443,12 @@
         crtSoundButton.disabled = true;
         document.getElementById("clear-button").disabled = true;
         stopWhiteNoiseMode();
-        audioEngine.stopAmbient();
+        if (soundEnabled) {
+          if (archiveDiscovered && !archiveVoicePlayed) {
+            archiveVoicePlayed = true;
+            audioEngine.startArchiveVoice();
+          } else audioEngine.playUnplugSound();
+        }
         crtShutdownEffect.hidden = false;
         consoleFrame.classList.remove("screen-shutdown");
         consoleFrame.classList.add("screen-shutdown");
@@ -2447,6 +2506,8 @@
 
         clearCrtPowerEventTimers();
         crtPowerDisconnected = false;
+        audioEngine.stopArchiveVoice();
+        if (soundEnabled) audioEngine.playReconnectSound();
         crtPowerControls.hidden = true;
         crtPowerEvent.classList.add("is-aligning-plug");
         crtLoosePlug.style.removeProperty("--drag-x");
@@ -2488,7 +2549,6 @@
           "Le moniteur remercie le service de dépannage improvisé."
         ]), "info");
         appendSpacer();
-        if (soundEnabled) audioEngine.startAmbient();
         input.focus();
       }
 
@@ -2539,6 +2599,10 @@
 
       function resetSession() {
         clearCrtPowerEventTimers();
+        if (archiveEventTimer !== null) window.clearTimeout(archiveEventTimer);
+        archiveEventTimer = null;
+        archiveDiscovered = false;
+        archiveVoicePlayed = false;
         resetTerminalColor();
         crtPowerEventTriggered = false;
         crtPowerDisconnected = false;
@@ -2617,6 +2681,7 @@
               bootScreen.hidden = true;
               terminal.scrollTop = terminal.scrollHeight;
               input.focus();
+              scheduleArchiveEvent(60000);
             }, 600);
           }, 200);
         }
@@ -2644,6 +2709,8 @@
         if (poweringOff) return;
         poweringOff = true;
         clearCrtPowerEventTimers();
+        if (archiveEventTimer !== null) window.clearTimeout(archiveEventTimer);
+        archiveEventTimer = null;
         crtPowerDisconnected = false;
         crtPowerEvent.classList.remove("is-aligning-plug", "is-connected-preview");
         crtPowerEvent.hidden = true;
@@ -2659,7 +2726,7 @@
         crtToggle.disabled = true;
         crtExitButton.disabled = true;
         crtSoundButton.disabled = true;
-        audioEngine.stopAmbient();
+        audioEngine.stopArchiveVoice();
         if (crtWasActive) crtShutdownEffect.hidden = false;
         consoleFrame.classList.add("screen-shutdown");
 
@@ -2883,8 +2950,6 @@
         document.body.classList.toggle("crt-view", enabled);
         crtToggle.setAttribute("aria-pressed", String(enabled));
         crtToggle.textContent = enabled ? "CRT : ON" : "CRT : OFF";
-        if (enabled && soundEnabled) audioEngine.startAmbient();
-        else audioEngine.stopAmbient();
         if (enabled && !wasEnabled) {
           crtPowerEventTriggered = false;
           scheduleCrtPowerEvent();

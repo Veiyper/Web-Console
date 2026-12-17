@@ -14,7 +14,24 @@
         const app = document.getElementById("app").contentWindow;
         const doc = app.document;
         const errors = [];
+        let documentHidden = false;
+        Object.defineProperty(doc, "hidden", { configurable: true, get: function () { return documentHidden; } });
         app.addEventListener("error", function (event) { errors.push(event.message); });
+        const nativeSetTimeout = app.setTimeout;
+        const nativeClearTimeout = app.clearTimeout;
+        const archiveTimers = new Map();
+        let nextTimerId = -1;
+        app.setTimeout = function (callback, delay) {
+          if ([60000, 180000, 10000].includes(delay)) {
+            const id = nextTimerId--;
+            archiveTimers.set(id, { callback: callback, delay: delay });
+            return id;
+          }
+          return nativeSetTimeout.apply(app, arguments);
+        };
+        app.clearTimeout = function (id) {
+          if (!archiveTimers.delete(id)) nativeClearTimeout.call(app, id);
+        };
         doc.getElementById("boot-button").click();
         const deadline = Date.now() + 10000;
         while (!doc.getElementById("workstation").classList.contains("is-live")) {
@@ -46,6 +63,105 @@
             suggestions: Array.from(output.children).slice(start).map(function (node) { return node.textContent; }).join("\n")
           };
         }
+
+        while (!doc.getElementById("boot-screen").hidden) {
+          if (Date.now() > deadline) throw new Error("Le démarrage ne s'est pas terminé.");
+          await new Promise(function (resolve) { setTimeout(resolve, 50); });
+        }
+        function fireArchiveTimer(delay) {
+          const entry = Array.from(archiveTimers.entries()).find(function (item) { return item[1].delay === delay; });
+          check(Boolean(entry), "Le rappel de l'archive à " + delay + " ms est absent.");
+          archiveTimers.delete(entry[0]);
+          entry[1].callback();
+        }
+
+        check(!run("ls -la").includes(".sillage"), "L'archive ne doit pas apparaître dans ls -la.");
+        check(!run("tree -a").includes(".sillage"), "L'archive ne doit pas apparaître dans tree -a.");
+        check(!run("find").includes(".sillage"), "La recherche ne doit pas révéler l'archive.");
+        check(run("cd ~/sillage").includes("dossiers cachés commencent par un point"), "Le nom de l'archive sans point doit donner un indice.");
+        check(run("cd sillage").includes("dossiers cachés commencent par un point"), "L'indice doit aussi fonctionner depuis la racine avec un chemin relatif.");
+        check(!run("cd ~/docs/sillage").includes("dossiers cachés commencent par un point"), "L'indice ne doit concerner que l'archive à la racine.");
+        run("mkdir sillage");
+        check(!run("cd ~/sillage").includes("dossiers cachés commencent par un point"), "Un dossier ordinaire existant doit rester accessible sans indice.");
+        run("cd ~");
+        run("rmdir sillage");
+        const hiddenCompletion = complete("cd .");
+        check(hiddenCompletion.value === "cd ." && !hiddenCompletion.suggestions.includes(".sillage"), "Tab ne doit pas révéler l'archive.");
+        run("touch .ordinaire");
+        check(run("ls -a").includes(".ordinaire"), "Les fichiers cachés ordinaires doivent rester visibles avec -a.");
+        run("sound false");
+        documentHidden = true;
+        fireArchiveTimer(60000);
+        check(!doc.getElementById("output").textContent.includes("BANDE NON IDENTIFIÉE"), "La bande doit attendre le retour sur la page.");
+        documentHidden = false;
+        doc.getElementById("command-input").value = "commande en cours";
+        fireArchiveTimer(10000);
+        check(!doc.getElementById("output").textContent.includes("BANDE NON IDENTIFIÉE"), "La bande ne doit pas interrompre une saisie.");
+        doc.getElementById("command-input").value = "";
+        run("~/games/arcade/hangman.run");
+        fireArchiveTimer(10000);
+        check(!doc.getElementById("output").textContent.includes("BANDE NON IDENTIFIÉE"), "La bande ne doit pas interrompre une partie.");
+        doc.getElementById("command-input").dispatchEvent(new app.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+        fireArchiveTimer(10000);
+        const recording = doc.getElementById("output").textContent;
+        check(recording.includes("BANDE NON IDENTIFIÉE") && recording.includes("Elle aussi."), "La bande doit apparaître même sans son.");
+        check(recording.includes("~/docs/logbook.txt"), "La bande doit orienter vers l'indice.");
+        check(app.VesperData.archiveRecording.map(function (line) { return line.split(": ")[1].charAt(0); }).join("") === "SILLAGE", "Les initiales de la bande doivent former le nom de l'archive.");
+        check(run("cat ~/docs/logbook.txt").includes("première lettre de chaque réplique"), "Le journal doit expliquer la piste.");
+        const originalRandom = app.Math.random;
+        app.Math.random = function () { return 0; };
+        check(run("weather").includes("Il y avait du vent, ce soir-là"), "La météo doit parfois évoquer la station.");
+        run("~/games/arcade/hotcold.run");
+        check(run("signal").includes("ne peut pas être lancée"), "La commande cachée ne doit pas interrompre une partie.");
+        check(run("guess 1").includes("Cette fréquence ne devrait plus répondre"), "Le jeu de fréquence doit parfois évoquer le signal.");
+        check(run("cat ~/docs/logbook.txt").includes("Je me souviens exactement de ce silence"), "Le journal doit parfois provoquer une réaction.");
+        app.Math.random = originalRandom;
+        check(run("signal extra").includes("Utilisation : signal"), "La commande cachée doit refuser les arguments.");
+        const manualRecording = run("signal");
+        check(manualRecording.includes("BANDE NON IDENTIFIÉE") && manualRecording.includes("Elle aussi."), "La commande cachée doit lancer la bande immédiatement.");
+        check(archiveTimers.size === 1, "Le déclenchement manuel ne doit pas multiplier les rappels.");
+        run("clear");
+        fireArchiveTimer(180000);
+        check(doc.getElementById("output").textContent.includes("Elle aussi."), "La bande doit pouvoir revenir après effacement.");
+        run("cd ~/.sillage");
+        check(run("pwd").includes("~/.sillage"), "L'archive doit être accessible par son nom.");
+        check(archiveTimers.size === 0, "La bande ne doit plus interrompre la lecture après découverte.");
+        run("cd ~");
+        check(run("ls").includes(".sillage"), "L'archive découverte doit apparaître dans ls.");
+        check(run("tree").includes(".sillage"), "L'archive découverte doit apparaître dans tree.");
+        check(run("find").includes(".sillage"), "L'archive découverte doit être trouvable.");
+        check(complete("cd .s").value === "cd .sillage/", "L'archive découverte doit être complétée par Tab.");
+        check(!run("ls").includes(".ordinaire"), "Les autres fichiers cachés doivent rester cachés.");
+        run("cd ~/.sillage");
+        check(run("signal").includes("Elle aussi."), "La commande cachée doit rester utilisable après découverte.");
+        check(archiveTimers.size === 0, "La lecture manuelle ne doit pas réactiver les rappels après découverte.");
+        const archiveFiles = run("ls");
+        check(archiveFiles.indexOf("01_protocole.txt") < archiveFiles.indexOf("02_rapport.txt") &&
+          archiveFiles.indexOf("02_rapport.txt") < archiveFiles.indexOf("03_note_vale.txt") &&
+          archiveFiles.indexOf("03_note_vale.txt") < archiveFiles.indexOf("04_bande.txt"), "Les fichiers doivent suggérer leur ordre de lecture.");
+        const protocol = run("cat 01_protocole.txt");
+        check(protocol.includes("Station évacuée") && protocol.includes("Aucune relève prévue") && protocol.includes("Si une voix prononce votre nom"), "Le protocole doit poser le contexte, l'abandon et la menace.");
+        check(run("cat 02_rapport.txt").includes("Trois voix"), "Le rapport doit évoquer la troisième voix.");
+        check(run("cat 03_note_vale.txt").includes("dossier du relais"), "La note doit conserver la piste suivante.");
+        const savedRecording = run("cat 04_bande.txt");
+        app.VesperData.archiveRecording.forEach(function (line) {
+          check(savedRecording.includes(line), "La transcription doit correspondre à la bande diffusée.");
+        });
+        app.Math.random = function () { return 0; };
+        check(run("cat 04_bande.txt").includes("laquelle des voix était la bonne"), "La transcription doit parfois provoquer une réaction.");
+        app.Math.random = originalRandom;
+        run("reboot");
+        const rebootDeadline = Date.now() + 10000;
+        while (!doc.getElementById("boot-screen").hidden) {
+          if (Date.now() > rebootDeadline) throw new Error("Le redémarrage ne s'est pas terminé.");
+          await new Promise(function (resolve) { setTimeout(resolve, 50); });
+        }
+        check(Array.from(archiveTimers.values()).some(function (timer) { return timer.delay === 60000; }), "Le redémarrage doit reprogrammer la bande.");
+        check(run("pwd").includes("guest@vesper:~$"), "Le redémarrage doit revenir à la racine.");
+        check(!run("ls -a").includes(".sillage") && !run("tree -a").includes(".sillage") && !run("find").includes(".sillage"), "L'archive doit redevenir cachée après redémarrage.");
+        app.setTimeout = nativeSetTimeout;
+        app.clearTimeout = nativeClearTimeout;
+        delete doc.hidden;
 
         const colors = complete("color");
         check(colors.value === "color " && colors.suggestions.includes("vert") && colors.suggestions.includes("bleu") && colors.suggestions.includes("reset") && !colors.suggestions.includes("blue"), "Tab doit afficher les couleurs françaises et reset après color.");
@@ -113,6 +229,12 @@
         check(run("ls").includes("simple"), "mkdir ne crée pas de dossier.");
         run("mkdir -p projets/demo/nested");
         run("touch projets/demo/nested/note.txt");
+        run("touch projets/demo/nested/noteXtxt");
+        const findMatches = run("find projets -name 'note.?xt'");
+        check(findMatches.includes("~/projets/demo/nested/note.txt") && !findMatches.includes("~/projets/demo/nested/noteXtxt"),
+          "find doit respecter les caractères génériques et les points littéraux dans les sous-dossiers.");
+        check(run("find projets -name 'NOTE*'").includes("~/projets/demo/nested/note.txt"),
+          "find doit ignorer la casse et accepter l'étoile.");
         check(run("stat projets/demo/nested/note.txt").includes("Type    : file"), "mkdir -p ou touch a échoué.");
         check(!run("mkdir -p projets/demo/nested").includes("mkdir:"), "mkdir -p doit accepter un dossier existant.");
         check(run("mkdir simple").includes("existe déjà"), "mkdir doit signaler un dossier existant.");

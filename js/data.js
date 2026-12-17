@@ -9,22 +9,94 @@
     return { type: "file", content: content, modified: new Date() };
   }
 
-  function directory(children) {
-    return { type: "directory", children: children };
+  function directory(children, concealed) {
+    return { type: "directory", children: children, concealed: Boolean(concealed) };
   }
 
   function program(command) {
     return { type: "program", command: command };
   }
 
+  const archiveRecording = [
+    "MOROZ : Si c'est encore ma voix, arrêtez l'enregistrement.",
+    "VALE  : Impossible. La bande tournait avant votre arrivée.",
+    "MOROZ : Le signal vient de l'extérieur ?",
+    "VALE  : Le récepteur est débranché depuis ce matin.",
+    "MOROZ : Alors pourquoi est-ce que je vous entends respirer ?",
+    "VALE  : Gardez votre calme. Je suis dans l'autre pièce.",
+    "MOROZ : Elle aussi."
+  ];
+
   function createVirtualDisk() {
     return directory({
       "readme.txt": file(window.VesperReadme),
-      ".signal": file("... --- ...\nUn signal faible vient de quelque part sous le plancher."),
+      ".sillage": directory({
+        "01_protocole.txt": file([
+          "STATION D'ÉCOUTE BORÉALE — SECTEUR 4",
+          "Protocole d'observation n° 12",
+          "Dernière révision : 17 novembre 1987",
+          "",
+          "Objet :",
+          "Enregistrement des perturbations radio atmosphériques",
+          "et comparaison avec les relevés des stations voisines.",
+          "",
+          "Emplacement :",
+          "Plateau de Karsk, secteur nord.",
+          "Station habitée la plus proche : 214 km.",
+          "",
+          "Équipe de permanence :",
+          "Dr Elena Moroz — analyse des signaux",
+          "Dr Anton Vale — instrumentation et archivage",
+          "",
+          "Statut du site — note d'archivage du 12 janvier 1988 :",
+          "Station évacuée. Portes scellées de l'extérieur.",
+          "Aucune relève prévue.",
+          "",
+          "Procédure de nuit :",
+          "1. Vérifier la déconnexion du récepteur principal.",
+          "2. Lancer l'enregistrement de la bande témoin à 03:00.",
+          "3. Noter toute voix audible, même en l'absence de signal.",
+          "4. Si une voix prononce votre nom, ne pas répondre.",
+          "",
+          "La consigne 4 remplace toutes les versions précédentes."
+        ].join("\n")),
+        "02_rapport.txt": file([
+          "STATION D'ÉCOUTE BORÉALE — RAPPORT DE PERMANENCE",
+          "",
+          "03:14 — Récepteur principal mis hors tension.",
+          "03:15 — Signal vocal détecté sur la bande témoin.",
+          "03:16 — Présence de deux personnes confirmée dans la station.",
+          "03:19 — Contrôle des accès : aucune ouverture enregistrée.",
+          "",
+          "Observation :",
+          "Trois voix sont audibles sur l'enregistrement.",
+          "",
+          "La troisième voix ne figure pas dans les archives du personnel.",
+          "Elle connaît pourtant le prénom du Dr Moroz."
+        ].join("\n")),
+        "03_note_vale.txt": file([
+          "Elena,",
+          "",
+          "J'ai vérifié les câbles. Le récepteur était bien débranché.",
+          "",
+          "La première fois, la voix répétait ce que nous disions.",
+          "La deuxième fois, elle a terminé ma phrase avant moi.",
+          "",
+          "J'ai déplacé les mesures dans le dossier du relais.",
+          "Je ne les ai pas laissées ici : Vesper classe les fichiers",
+          "avant même que je lui donne leur nom.",
+          "",
+          "Cette nuit, je vais rester dans la salle des instruments.",
+          "Si vous entendez ma voix depuis le couloir, ne m'ouvrez pas.",
+          "",
+          "— Anton"
+        ].join("\n")),
+        "04_bande.txt": file(["BANDE TÉMOIN — TRANSCRIPTION", ""].concat(archiveRecording).join("\n"))
+      }, true),
       docs: directory({
         "manual.txt": file("MANUEL DU TERMINAL\n\nLe système accepte des commandes locales simulées.\nUtilisez help pour la liste complète.\nUtilisez man NOM pour consulter une commande."),
         "commands.txt": file("Navigation : ls, cd, pwd, tree, find\nLecture : cat, less, head, tail, grep, wc, stat\nFichiers virtuels : touch, mkdir, rm, rmdir\nJeux : guess pour répondre : NOMBRE pour hotcold, LETTRE pour le pendu, MOT pour cipher, CASE pour le démineur, quatre numéros pour echoes. cipher.run accepte un niveau de 1 à 5; minesweeper.run, de 1 à 3. flag marque une case; tones joue les références; repeat rejoue la séquence; pong.run demande un niveau de 1 à 5.\nCafé : coffee sert une tasse sur le bureau; drink la retire."),
-        "logbook.txt": file("03:14 — Le ventilateur ralentit.\n03:15 — Aucun signal détecté.\n03:16 — Quelqu'un a laissé du café près du clavier.")
+        "logbook.txt": file("03:14 — Le ventilateur ralentit.\n03:15 — Aucun signal détecté.\n03:16 — Quelqu'un a laissé du café près du clavier.\n\nNote retrouvée : pour retrouver l'archive, prenez la première lettre de chaque réplique de la bande. Ajoutez un point au début : le dossier se trouve à la racine.")
       }),
       games: directory({
         "readme.txt": file("Les jeux sont des programmes virtuels.\nEntrez dans un dossier avec cd, puis lancez le fichier par son nom.\n\nArcade : snake.run, tetris.run, hotcold.run, cipher.run, hangman.run, minesweeper.run, pong.run, gta6.run\nPendu : guess LETTRE; six erreurs mettent fin à la partie. Seules guess et man sont acceptées; Échap quitte.\nDémineur : minesweeper.run [1|2|3] : 8x8 et 10 mines, 12x12 et 25 mines, ou 16x16 et 50 mines. Niveau 1 par défaut. guess CASE ouvre une case, flag CASE pose un drapeau; reveal reste accepté. man affiche l'aide, Échap quitte.\nPong : choisissez le niveau de 1 à 5 avec guess NOMBRE; flèches haut/bas ou W/S, P ou Espace pour pause, Échap pour quitter.\nJeu de fréquence : guess NOMBRE.\nDéchiffrement : cipher.run [1|2|3|4|5], puis guess MOT; niveau 2 par défaut. Niveau 4 : lettres mélangées; niveau 5 : lettres mélangées et décalées.\nMémoire sonore : guess N N N N pour répondre; tones joue les références et repeat rejoue la séquence."),
@@ -117,6 +189,7 @@
 
   window.VesperData = {
     aliases: { "?": "help", cls: "clear", ll: "ls -la", "..": "cd .." },
+    archiveRecording: archiveRecording,
     bootMessages: [
       "VESPER BIOS 4.27 .............. OK",
       "Mémoire virtuelle ............. 32K",

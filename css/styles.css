@@ -750,17 +750,16 @@
 
     body.crt-view {
       background:
-        radial-gradient(ellipse at 50% 82%, rgba(31, 74, 113, .12), transparent 34%),
         radial-gradient(ellipse at 50% 44%, #090b0d 0, #040506 48%, #000 82%);
     }
 
-    body.crt-view::before {
-      position: fixed;
+    .workstation.crt-view::before {
+      position: absolute;
       z-index: 0;
       bottom: clamp(42px, 10vh, 108px);
       left: 50%;
-      width: min(940px, 90vw);
-      height: clamp(24px, 5vh, 52px);
+      width: min(1160px, 100%);
+      aspect-ratio: 18 / 1;
       transform: translateX(-50%);
       border-radius: 50%;
       background: radial-gradient(ellipse, rgba(0, 0, 0, .82), transparent 72%);
@@ -769,56 +768,56 @@
       content: "";
     }
 
-    body.crt-view::after {
-      position: fixed;
+    .workstation.crt-view::after {
+      position: absolute;
       z-index: 0;
       bottom: -8vh;
       left: 50%;
-      width: min(1080px, 96vw);
-      height: clamp(150px, 26vh, 270px);
-      transform: translateX(-50%) perspective(240px) rotateX(38deg);
+      width: min(1092px, calc(100% - 68px));
+      aspect-ratio: 4.3 / 1;
+      transform: translateX(calc(-50% + var(--crt-power-shift, 0px))) perspective(240px) rotateX(38deg);
       transform-origin: center top;
       background:
-        radial-gradient(ellipse at 50% 5%, rgba(190, 228, 255, .38), rgba(108, 183, 244, .27) 23%, rgba(53, 128, 198, .15) 47%, rgba(19, 62, 105, .055) 68%, transparent 84%),
-        linear-gradient(180deg, rgba(75, 139, 196, .08), transparent 76%);
-      filter: blur(8px);
-      opacity: .7;
+        radial-gradient(ellipse at 50% 5%, rgba(190, 228, 255, .32), rgba(108, 183, 244, .22) 24%, rgba(53, 128, 198, .11) 50%, rgba(19, 62, 105, .035) 74%, transparent 100%),
+        linear-gradient(180deg, rgba(75, 139, 196, .055), transparent 84%);
+      filter: blur(15px);
+      opacity: .58;
       pointer-events: none;
       content: "";
       animation: crt-floor-flicker 6s ease-in-out infinite;
     }
 
-    body.crt-view.crt-screen-bright::after {
+    .workstation.crt-view.crt-screen-bright::after {
       background:
-        radial-gradient(ellipse at 50% 5%, rgba(204, 234, 255, .44), rgba(123, 194, 249, .32) 25%, rgba(61, 139, 214, .17) 50%, rgba(26, 79, 130, .07) 72%, transparent 94%),
-        linear-gradient(180deg, rgba(84, 150, 205, .095), transparent 84%);
-      filter: blur(13px) brightness(1.05);
+        radial-gradient(ellipse at 50% 5%, rgba(204, 234, 255, .36), rgba(123, 194, 249, .26) 26%, rgba(61, 139, 214, .14) 52%, rgba(26, 79, 130, .05) 76%, transparent 100%),
+        linear-gradient(180deg, rgba(84, 150, 205, .065), transparent 90%);
+      filter: blur(18px);
       animation-name: crt-floor-bright-flicker;
     }
 
-    body.crt-view.crt-power-outage::after {
+    .workstation.crt-view.crt-power-outage::after {
       opacity: 0;
       animation: none;
     }
 
     @keyframes crt-floor-flicker {
-      0%, 100% { opacity: .68; }
-      15% { opacity: .72; }
-      18% { opacity: .69; }
-      43% { opacity: .73; }
-      47% { opacity: .7; }
-      72% { opacity: .74; }
-      75% { opacity: .69; }
+      0%, 100% { opacity: .54; }
+      15% { opacity: .58; }
+      18% { opacity: .55; }
+      43% { opacity: .59; }
+      47% { opacity: .56; }
+      72% { opacity: .6; }
+      75% { opacity: .55; }
     }
 
     @keyframes crt-floor-bright-flicker {
-      0%, 100% { opacity: .72; }
-      15% { opacity: .77; }
-      18% { opacity: .73; }
-      43% { opacity: .79; }
-      47% { opacity: .74; }
-      72% { opacity: .8; }
-      75% { opacity: .73; }
+      0%, 100% { opacity: .6; }
+      15% { opacity: .64; }
+      18% { opacity: .61; }
+      43% { opacity: .66; }
+      47% { opacity: .62; }
+      72% { opacity: .68; }
+      75% { opacity: .61; }
     }
 
     .workstation.crt-view {
@@ -1342,6 +1341,7 @@
       .frame.crt-mode { transform: rotateX(1.6deg) rotateY(-1.5deg); }
       .frame.crt-mode::before { inset: 6px; border-radius: 23px / 19px; }
       .frame.crt-mode::after { inset: 20px 15px 65px; border-radius: 50% / 4%; }
+      .workstation.crt-view::after { width: calc(100% - 30px); }
       .crt-mode .topbar { min-height: 42px; padding: 0 5px; }
       .crt-mode .statusbar { min-height: 38px; padding: 0 5px 8px; }
       .crt-controls { bottom: 17px; height: 30px; padding: 0 14px; }

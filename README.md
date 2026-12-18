@@ -9,10 +9,10 @@ Ouvrez `index.html` dans un navigateur moderne, puis cliquez sur le bouton d'ali
 - `SON` : active ou coupe les effets sonores.
 - `CRT` : active ou quitte la vue cathodique.
 - `EFFACER` : efface l'affichage, sans toucher aux fichiers ni à l'historique.
-- `exit` : éteint et réinitialise la session.
-- `reboot` : réinitialise et redémarre la session.
+- `exit` : éteint la machine, sans effacer la sauvegarde.
+- `reboot` : redémarre la session, sans effacer la sauvegarde.
 
-En mode CRT, l'écran peut se débrancher une fois par session, hors des parties. Faites glisser la fiche vers la prise ou utilisez les flèches pour la déplacer : la session reprend après le branchement. Si le son est activé, des bruits accompagnent le débranchement et le rebranchement ; selon vos découvertes, un autre son peut remplacer le premier une fois par session. Les boutons du moniteur permettent aussi d'éteindre la machine ou de régler le son.
+En mode CRT, l'écran peut se débrancher une fois par session, hors des parties. Faites glisser la fiche vers la prise ou utilisez les flèches pour la déplacer : la session reprend après le branchement. Si le son est activé, des bruits accompagnent le débranchement et le rebranchement ; selon vos découvertes, un autre son peut remplacer le premier jusqu'à deux fois par sauvegarde. Les boutons du moniteur permettent aussi d'éteindre la machine ou de régler le son.
 
 ## Utiliser le terminal
 
@@ -58,6 +58,8 @@ Les chemins commencent à `~` ; `.` désigne le dossier courant et `..` son pare
 | `rm [-r] CHEMIN` / `rmdir DOSSIER` | Supprime un élément ; `rm -r` supprime un dossier et son contenu, `rmdir` exige un dossier vide. |
 | `echo [-n] TEXTE` / `printf TEXTE` | Affiche du texte ; `printf` accepte `\n` et `\t`. |
 | `history [-c]` | Affiche ou efface l'historique. |
+| `save [status\|now\|delete confirm\|delete game confirm\|delete all confirm]` | Gère la sauvegarde et la suppression explicite des données. |
+| `scores` | Affiche les records de Snake, Tetris et Pong. |
 | `clear` | Efface l'affichage. |
 
 Les fichiers sont virtuels. Le terminal ne possède ni éditeur ni redirection vers un fichier.
@@ -112,9 +114,11 @@ snake.run
 
 Les commandes et fichiers sont simulés : ils n'accèdent pas aux fichiers de l'ordinateur. Les liens externes s'ouvrent uniquement lorsque vous les activez.
 
-Les fichiers virtuels, l'historique et les parties restent en mémoire. `exit`, `reboot`, l'actualisation ou la fermeture de la page réinitialisent la session.
+Les fichiers virtuels, l'historique des commandes, les réglages, les découvertes de l'histoire et les records de Snake, Tetris et Pong sont sauvegardés automatiquement dans le stockage local du navigateur. Les parties en cours ne sont pas reprises. La sauvegarde reste propre au navigateur et à l'origine de la page ; elle peut disparaître si les données du navigateur sont effacées et n'est pas synchronisée entre appareils. Utilisez un seul onglet Vesper à la fois : plusieurs onglets peuvent écraser leurs sauvegardes respectives, y compris les records. Évitez de saisir des informations sensibles dans les commandes : leur historique est conservé.
 
-Pour lancer les tests du disque et des jeux, ouvrez `tests/virtual-disk.html` ou `tests/game-answers.html` dans le navigateur. Pour tester la lecture audio, démarrez `python -m http.server 8000` à la racine puis ouvrez `http://localhost:8000/tests/archive-audio.html`.
+`save status` affiche l'état et `save now` force l'enregistrement. `save delete confirm` réinitialise la progression et les réglages sans effacer les records ; `save delete game confirm` efface uniquement les records ; `save delete all confirm` efface explicitement l'ensemble. La réinitialisation de la progression rend à nouveau disponibles les événements limités de l'histoire. Si la sauvegarde est invalide ou inaccessible, le terminal signale l'erreur et ne la remplace pas automatiquement ; seule la suppression complète peut effacer une sauvegarde invalide.
+
+Pour lancer les tests, démarrez `python -m http.server 8000` à la racine puis ouvrez `http://localhost:8000/tests/save.html`, `tests/virtual-disk.html`, `tests/game-answers.html` ou `tests/archive-audio.html`. Lancez-les séparément, sans autre onglet Vesper sur la même origine : ils utilisent temporairement le stockage local et restaurent ensuite la sauvegarde précédente.
 
 ## Fichiers du projet
 

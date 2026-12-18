@@ -6,12 +6,19 @@
 </head>
 <body>
   <pre id="result" data-status="running">Tests en cours...</pre>
-  <iframe id="app" src="../index.html" title="Terminal de test"></iframe>
+  <iframe id="app" title="Terminal de test"></iframe>
   <script>
     window.addEventListener("load", async function () {
       const result = document.getElementById("result");
+      const key = "vesper.save.v1";
+      const originalSave = localStorage.getItem(key);
       try {
-        const app = document.getElementById("app").contentWindow;
+        localStorage.removeItem(key);
+        const frame = document.getElementById("app");
+        const loaded = new Promise(function (resolve) { frame.addEventListener("load", resolve, { once: true }); });
+        frame.src = "../index.html";
+        await loaded;
+        const app = frame.contentWindow;
         const doc = app.document;
         const errors = [];
         let documentHidden = false;
@@ -156,9 +163,9 @@
           if (Date.now() > rebootDeadline) throw new Error("Le redémarrage ne s'est pas terminé.");
           await new Promise(function (resolve) { setTimeout(resolve, 50); });
         }
-        check(Array.from(archiveTimers.values()).some(function (timer) { return timer.delay === 60000; }), "Le redémarrage doit reprogrammer la bande.");
+        check(archiveTimers.size === 0, "Le redémarrage ne doit pas reprogrammer la bande après découverte.");
         check(run("pwd").includes("guest@vesper:~$"), "Le redémarrage doit revenir à la racine.");
-        check(!run("ls -a").includes(".sillage") && !run("tree -a").includes(".sillage") && !run("find").includes(".sillage"), "L'archive doit redevenir cachée après redémarrage.");
+        check(run("ls -a").includes(".sillage") && run("tree -a").includes(".sillage") && run("find").includes(".sillage"), "L'archive découverte doit rester visible après redémarrage.");
         app.setTimeout = nativeSetTimeout;
         app.clearTimeout = nativeClearTimeout;
         delete doc.hidden;
@@ -260,6 +267,10 @@
       } catch (error) {
         result.dataset.status = "failed";
         result.textContent = error.stack || error.message;
+      } finally {
+        document.getElementById("app").src = "about:blank";
+        if (originalSave === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, originalSave);
       }
     });
   </script>

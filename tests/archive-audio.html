@@ -6,12 +6,19 @@
 </head>
 <body>
   <pre id="result" data-status="running">Tests en cours...</pre>
-  <iframe id="app" src="../index.html" title="Terminal de test" width="1200" height="800"></iframe>
+  <iframe id="app" title="Terminal de test" width="1200" height="800"></iframe>
   <script>
     window.addEventListener("load", async function () {
       const result = document.getElementById("result");
+      const key = "vesper.save.v1";
+      const originalSave = localStorage.getItem(key);
       try {
-        const app = document.getElementById("app").contentWindow;
+        localStorage.removeItem(key);
+        const frame = document.getElementById("app");
+        const loaded = new Promise(function (resolve) { frame.addEventListener("load", resolve, { once: true }); });
+        frame.src = "../index.html";
+        await loaded;
+        const app = frame.contentWindow;
         const doc = app.document;
         const NativeAudio = app.Audio;
         const NativeAudioContext = app.AudioContext || app.webkitAudioContext;
@@ -148,6 +155,7 @@
         run("sound false");
         run("crt true");
         check(await unplug() === 0 && starts === 0, "La panne doit rester silencieuse si le son est désactivé.");
+        check(JSON.parse(localStorage.getItem(key)).archiveVoiceCount === 0, "Une panne silencieuse ne doit pas consommer la voix.");
         check(await reconnect() === 0, "Le rebranchement doit rester silencieux si le son est désactivé.");
 
         run("crt false");
@@ -159,16 +167,17 @@
         check(stops === 0, "Une voix déjà terminée ne doit pas être relancée ou interrompue.");
         run("crt false");
         run("crt true");
-        check(await unplug() === 1 && starts === 1, "Les pannes suivantes doivent jouer le débranchement, sans répéter la voix.");
+        check(await unplug() === 0 && starts === 2, "La voix doit être disponible une deuxième fois.");
         await reconnect();
+        check(stops === 1, "La voix doit s'arrêter si la fiche est rebranchée pendant la lecture.");
+        check(JSON.parse(localStorage.getItem(key)).archiveVoiceCount === 2, "Les deux déclenchements doivent être sauvegardés.");
 
         run("reboot");
         await waitFor(function () { return doc.getElementById("boot-screen").hidden; }, "Le terminal n'a pas redémarré.");
-        run("cd ~/.sillage");
         run("crt true");
-        check(await unplug() === 0 && starts === 2, "La voix doit être de nouveau disponible après un redémarrage.");
+        check(await unplug() === 1 && starts === 2, "La voix ne doit plus se déclencher après un redémarrage.");
         await reconnect();
-        check(stops === 1, "La voix doit s'arrêter si la fiche est rebranchée pendant la lecture.");
+        check(stops === 1, "Aucune voix supplémentaire ne doit être interrompue.");
         check(errors.length === 0, "Erreur JavaScript : " + errors.join(", "));
 
         result.dataset.status = "passed";
@@ -176,6 +185,10 @@
       } catch (error) {
         result.dataset.status = "failed";
         result.textContent = error.stack || error.message;
+      } finally {
+        document.getElementById("app").src = "about:blank";
+        if (originalSave === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, originalSave);
       }
     });
   </script>

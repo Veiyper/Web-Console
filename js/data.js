@@ -149,6 +149,8 @@
     ["echo", "affiche un texte", "echo [-n] TEXTE"],
     ["printf", "affiche un texte formaté simplement", "printf TEXTE"],
     ["history", "affiche ou efface l'historique", "history [-c]"],
+    ["save", "gère la sauvegarde locale", "save [status|now|delete confirm|delete game confirm|delete all confirm]"],
+    ["scores", "affiche les records des jeux", "scores"],
     ["clear", "efface la sortie du terminal", "clear"],
     ["whoami", "affiche l'utilisateur courant", "whoami"],
     ["id", "affiche l'identité de session", "id"],

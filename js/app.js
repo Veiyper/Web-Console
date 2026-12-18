@@ -81,7 +81,13 @@
       let crtPowerEventTriggered = false;
       let archiveEventTimer = null;
       let archiveDiscovered = false;
-      let archiveVoicePlayed = false;
+      let archiveVoiceCount = 0;
+      const saveKey = "vesper.save.v1";
+      let saveBlocked = false;
+      let saveErrorReported = false;
+      let savedSound = true;
+      let savedCrt = false;
+      let scores = { snake: 0, tetris: 0, pong: 0 };
       let crtPowerDisconnected = false;
       let crtPlugDrag = null;
       let consecutiveTrueCount = 0;
@@ -120,6 +126,90 @@
           archive.revealed = true;
           if (archiveEventTimer !== null) window.clearTimeout(archiveEventTimer);
           archiveEventTimer = null;
+        }
+      }
+
+      function restoreDisk(node, depth) {
+        if (!node || typeof node !== "object" || depth > 64) throw new Error("Disque virtuel invalide");
+        if (node.type === "file") {
+          if (typeof node.content !== "string" || typeof node.modified !== "string") throw new Error("Fichier virtuel invalide");
+          const date = new Date(node.modified);
+          if (Number.isNaN(date.getTime())) throw new Error("Date de fichier invalide");
+          return { type: "file", content: node.content, modified: date };
+        }
+        if (node.type === "program") {
+          if (typeof node.command !== "string") throw new Error("Programme virtuel invalide");
+          return { type: "program", command: node.command };
+        }
+        if (node.type !== "directory" || !node.children || typeof node.children !== "object" || Array.isArray(node.children)) {
+          throw new Error("Dossier virtuel invalide");
+        }
+        const children = Object.create(null);
+        Object.keys(node.children).forEach(function (name) {
+          children[name] = restoreDisk(node.children[name], depth + 1);
+        });
+        const result = directory(children, node.concealed);
+        if (node.revealed === true) result.revealed = true;
+        return result;
+      }
+
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(saveKey);
+          if (raw === null) return;
+          const saved = JSON.parse(raw);
+          if (!saved || saved.version !== 1 || typeof saved.archiveDiscovered !== "boolean" ||
+              typeof saved.sound !== "boolean" || typeof saved.crt !== "boolean" || typeof saved.color !== "string" ||
+              (saved.archiveVoiceCount !== undefined && (!Number.isInteger(saved.archiveVoiceCount) ||
+                saved.archiveVoiceCount < 0 || saved.archiveVoiceCount > 2)) ||
+              !saved.scores || !["snake", "tetris", "pong"].every(function (name) {
+                return Number.isSafeInteger(saved.scores[name]) && saved.scores[name] >= 0;
+              }) || !Array.isArray(saved.history) || !saved.history.every(function (entry) { return typeof entry === "string"; })) {
+            throw new Error("Format de sauvegarde invalide");
+          }
+          const disk = restoreDisk(saved.disk, 0);
+          if (disk.type !== "directory") throw new Error("Racine du disque invalide");
+          const name = terminalColorAliases[saved.color] || saved.color;
+          let hex = terminalColors[name] || saved.color;
+          if (/^#[0-9a-f]{3}$/i.test(hex)) hex = "#" + hex.slice(1).split("").map(function (digit) { return digit + digit; }).join("");
+          if (!/^#[0-9a-f]{6}$/i.test(hex) && saved.color !== "défaut") throw new Error("Couleur sauvegardée invalide");
+          virtualDisk = disk;
+          archiveDiscovered = saved.archiveDiscovered;
+          archiveVoiceCount = saved.archiveVoiceCount === undefined ? 0 : saved.archiveVoiceCount;
+          savedSound = saved.sound;
+          savedCrt = saved.crt;
+          scores = saved.scores;
+          history.push.apply(history, saved.history);
+          historyIndex = history.length;
+          if (saved.color !== "défaut") setTerminalColor(hex, saved.color);
+        } catch (error) {
+          saveBlocked = true;
+          appendLine("Sauvegarde inaccessible ou invalide : " + error.message + ". Elle n'a pas été remplacée.", "error");
+        }
+      }
+
+      function saveProgress(reportError) {
+        if (saveBlocked) return false;
+        try {
+          localStorage.setItem(saveKey, JSON.stringify({
+            version: 1, disk: virtualDisk, archiveDiscovered: archiveDiscovered,
+            archiveVoiceCount: archiveVoiceCount,
+            sound: savedSound, crt: savedCrt,
+            color: terminalColor, history: history, scores: scores
+          }));
+          saveErrorReported = false;
+          return true;
+        } catch (error) {
+          if (!saveErrorReported || reportError) appendLine("Sauvegarde impossible : " + error.message, "error");
+          saveErrorReported = true;
+          return false;
+        }
+      }
+
+      function updateRecord(game) {
+        if ((game.type === "snake" || game.type === "tetris" || game.type === "pong") && game.score > scores[game.type]) {
+          scores[game.type] = game.score;
+          saveProgress();
         }
       }
 
@@ -798,6 +888,7 @@
           output.appendChild(fixedBoardGame.board);
           scrollToBottom();
         }
+        if (command !== "save" && command !== "reboot" && command !== "exit") saveProgress();
       }
 
       function launchProgram(node, args) {
@@ -1001,6 +1092,7 @@
         game.snake.unshift(nextHead);
         if (eating) {
           game.score++;
+          updateRecord(game);
           placeSnakeFood(game);
           if (!game.food) {
             finishArcadeGame(game, "Grille nettoyée. Le serpent réclame maintenant un appartement plus grand.", "success");
@@ -1124,6 +1216,7 @@
         }
         game.cleared += removed;
         game.score += removed * 100;
+        updateRecord(game);
         spawnTetrisPiece(game);
         if (activeGame === game) drawTetrisGame(game);
       }
@@ -1564,6 +1657,7 @@
           resetPongBall(game, 1);
         } else if (ball.x > game.width - 2) {
           game.score++;
+          updateRecord(game);
           if (game.score >= 5) {
             drawPongGame(game);
             finishArcadeGame(game, "Victoire ! Le processeur réclame une mise à jour.", "success");
@@ -1611,6 +1705,65 @@
       }
 
       const handlers = {
+        save: function (args) {
+          if (!args.length || (args.length === 1 && args[0] === "status")) {
+            appendLine(saveBlocked ? "Sauvegarde bloquée : données inaccessibles ou invalides."
+              : saveErrorReported ? "Dernière sauvegarde échouée ; les modifications peuvent ne pas être conservées."
+                : "Sauvegarde automatique locale active.", saveBlocked || saveErrorReported ? "error" : "info");
+          } else if (args.length === 1 && args[0] === "now") {
+            if (saveProgress(true)) appendLine("Sauvegarde enregistrée.", "success");
+            else if (saveBlocked) appendLine("Sauvegarde bloquée ; les données existantes sont préservées.", "error");
+          } else if (args.length === 2 && args[0] === "delete" && args[1] === "confirm") {
+            if (saveBlocked) {
+              appendLine("Suppression impossible : les records ne peuvent pas être récupérés. Utilisez « save delete all confirm » pour tout effacer.", "error");
+              return;
+            }
+            const freshDisk = createVirtualDisk();
+            try {
+              localStorage.setItem(saveKey, JSON.stringify({
+                version: 1, disk: freshDisk, archiveDiscovered: false, archiveVoiceCount: 0,
+                sound: true, crt: false, color: "défaut", history: [], scores: scores
+              }));
+              saveErrorReported = false;
+              savedSound = true;
+              savedCrt = false;
+            } catch (error) {
+              appendLine("Suppression impossible : " + error.message, "error");
+              return;
+            }
+            resetSession(true, freshDisk);
+            appendLine("Progression réinitialisée ; records conservés.", "success");
+          } else if (args.length === 3 && args[0] === "delete" && args[1] === "game" && args[2] === "confirm") {
+            if (saveBlocked) {
+              appendLine("Suppression impossible : sauvegarde bloquée.", "error");
+              return;
+            }
+            const previousScores = scores;
+            scores = { snake: 0, tetris: 0, pong: 0 };
+            if (saveProgress(true)) appendLine("Records des jeux supprimés ; progression conservée.", "success");
+            else scores = previousScores;
+          } else if (args.length === 3 && args[0] === "delete" && args[1] === "all" && args[2] === "confirm") {
+            try {
+              localStorage.removeItem(saveKey);
+            } catch (error) {
+              appendLine("Suppression impossible : " + error.message, "error");
+              return;
+            }
+            saveBlocked = false;
+            saveErrorReported = false;
+            scores = { snake: 0, tetris: 0, pong: 0 };
+            savedSound = true;
+            savedCrt = false;
+            resetSession(true);
+            appendLine("Progression et records supprimés.", "success");
+          } else {
+            appendLine("Utilisation : save [status|now|delete confirm|delete game confirm|delete all confirm].", "info");
+          }
+        },
+        scores: function (args) {
+          if (args.length) { appendLine("Utilisation : scores", "error"); return; }
+          appendLines(["RECORDS", "Snake : " + scores.snake, "Tetris : " + scores.tetris, "Pong : " + scores.pong]);
+        },
         help: function (args) { showHelp(args[0]); },
         man: function (args) { args[0] ? manual(args[0]) : appendLine("Utilisation : man COMMANDE", "error"); },
         about: function () {
@@ -2042,6 +2195,7 @@
             appendLine("Audio indisponible; le son reste désactivé.", "error");
             return;
           }
+          savedSound = soundEnabled;
           if (enabled) audioEngine.playKeySound("Enter");
           appendLine("Son " + (enabled ? "activé." : "désactivé."), "success");
           appendLine(randomItem([
@@ -2444,9 +2598,14 @@
         document.getElementById("clear-button").disabled = true;
         stopWhiteNoiseMode();
         if (soundEnabled) {
-          if (archiveDiscovered && !archiveVoicePlayed) {
-            archiveVoicePlayed = true;
-            audioEngine.startArchiveVoice();
+          if (archiveDiscovered && archiveVoiceCount < 2) {
+            archiveVoiceCount++;
+            if (saveProgress()) audioEngine.startArchiveVoice();
+            else {
+              archiveVoiceCount--;
+              appendLine("Voix indisponible : impossible d'enregistrer sa progression.", "error");
+              audioEngine.playUnplugSound();
+            }
           } else audioEngine.playUnplugSound();
         }
         crtShutdownEffect.hidden = false;
@@ -2597,13 +2756,17 @@
         if (crtPowerDisconnected) updateCrtPowerCable();
       }
 
-      function resetSession() {
+      function resetSession(clearSavedData, freshDisk) {
         clearCrtPowerEventTimers();
         if (archiveEventTimer !== null) window.clearTimeout(archiveEventTimer);
         archiveEventTimer = null;
-        archiveDiscovered = false;
-        archiveVoicePlayed = false;
-        resetTerminalColor();
+        if (clearSavedData) {
+          archiveDiscovered = false;
+          archiveVoiceCount = 0;
+          resetTerminalColor();
+          virtualDisk = freshDisk || createVirtualDisk();
+          history.length = 0;
+        }
         crtPowerEventTriggered = false;
         crtPowerDisconnected = false;
         crtPlugDrag = null;
@@ -2622,7 +2785,6 @@
         terminal.removeAttribute("aria-hidden");
         consoleFrame.classList.remove("screen-shutdown");
         crtShutdownEffect.hidden = true;
-        virtualDisk = createVirtualDisk();
         stopActiveGame();
         stopWhiteNoiseMode();
         hideTestPattern();
@@ -2633,9 +2795,8 @@
         crtExitButton.disabled = false;
         crtSoundButton.disabled = false;
         document.getElementById("clear-button").disabled = false;
-        history.length = 0;
         directoryStack.length = 0;
-        historyIndex = 0;
+        historyIndex = history.length;
         currentPath = [];
         previousPath = [];
         bootTime = Date.now();
@@ -2656,7 +2817,8 @@
       }
 
       function playBootSequence() {
-        setSound(true);
+        setSound(savedSound);
+        if (savedCrt) applyCrtMode(true, true);
         if (soundEnabled) audioEngine.playBootSound();
         const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 70 : 340;
         let index = 0;
@@ -2682,6 +2844,7 @@
               terminal.scrollTop = terminal.scrollHeight;
               input.focus();
               scheduleArchiveEvent(60000);
+              if (savedCrt) scheduleCrtPowerEvent();
             }, 600);
           }, 200);
         }
@@ -2852,6 +3015,8 @@
       function toggleSound() {
         const enabled = !soundEnabled;
         setSound(enabled);
+        savedSound = soundEnabled;
+        saveProgress();
         if (enabled) audioEngine.playKeySound("Enter");
       }
 
@@ -2950,6 +3115,8 @@
         document.body.classList.toggle("crt-view", enabled);
         crtToggle.setAttribute("aria-pressed", String(enabled));
         crtToggle.textContent = enabled ? "CRT : ON" : "CRT : OFF";
+        savedCrt = enabled;
+        saveProgress();
         if (enabled && !wasEnabled) {
           crtPowerEventTriggered = false;
           scheduleCrtPowerEvent();
@@ -3036,5 +3203,6 @@
       });
       updateClock();
       window.setInterval(updateClock, 1000);
+      loadSave();
       initializeTerminal();
     }());

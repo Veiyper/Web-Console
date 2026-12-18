@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Tests de sauvegarde</title>
+</head>
+<body>
+  <pre id="result" data-status="running">Tests en cours...</pre>
+  <iframe id="app" title="Terminal de test"></iframe>
+  <script>
+    window.addEventListener("load", async function () {
+      const result = document.getElementById("result");
+      const key = "vesper.save.v1";
+      const originalSave = localStorage.getItem(key);
+      const frame = document.getElementById("app");
+      function check(condition, message) {
+        if (!condition) throw new Error(message);
+      }
+      async function boot() {
+        const loaded = new Promise(function (resolve) { frame.addEventListener("load", resolve, { once: true }); });
+        frame.src = "../index.html";
+        await loaded;
+        const doc = frame.contentDocument;
+        doc.getElementById("boot-button").click();
+        const deadline = Date.now() + 10000;
+        while (!doc.getElementById("boot-screen").hidden) {
+          if (Date.now() > deadline) throw new Error("Démarrage expiré.");
+          await new Promise(function (resolve) { setTimeout(resolve, 50); });
+        }
+        return doc;
+      }
+      function run(command) {
+        const doc = frame.contentDocument;
+        doc.getElementById("command-input").value = command;
+        doc.getElementById("command-form").dispatchEvent(new frame.contentWindow.Event("submit", { bubbles: true, cancelable: true }));
+      }
+      try {
+        localStorage.removeItem(key);
+        let doc = await boot();
+        run("mkdir sauvegarde");
+        run("touch sauvegarde/test");
+        run("cd ~/.sillage");
+        run("color ambre");
+        run("sound false");
+        frame.contentWindow.Math.random = function () { return 103.5 / 237; };
+        run("~/games/arcade/snake.run");
+        await new Promise(function (resolve) { setTimeout(resolve, 220); });
+        check(JSON.parse(localStorage.getItem(key)).scores.snake === 1, "Le record Snake doit être enregistré pendant la partie.");
+        const oldSave = JSON.parse(localStorage.getItem(key));
+        delete oldSave.archiveVoiceCount;
+        localStorage.setItem(key, JSON.stringify(oldSave));
+        doc = await boot();
+        run("save now");
+        check(JSON.parse(localStorage.getItem(key)).archiveVoiceCount === 0, "Une ancienne sauvegarde doit conserver deux possibilités de voix.");
+        const usedVoiceSave = JSON.parse(localStorage.getItem(key));
+        usedVoiceSave.archiveVoiceCount = 2;
+        localStorage.setItem(key, JSON.stringify(usedVoiceSave));
+        doc = await boot();
+        run("stat ~/sauvegarde/test");
+        run("ls ~");
+        run("scores");
+        check(doc.getElementById("output").textContent.includes("Modifié :"), "Le fichier et sa date doivent être restaurés.");
+        check(doc.getElementById("output").textContent.includes(".sillage"), "L'archive découverte doit rester visible.");
+        check(doc.getElementById("output").textContent.includes("Snake : 1"), "Le record doit être restauré.");
+        check(doc.getElementById("sound-toggle").textContent === "SON : OFF", "La préférence sonore doit être restaurée.");
+        check(doc.getElementById("workstation").style.getPropertyValue("--text") === "#e5b76d", "La couleur doit être restaurée.");
+        run("reboot");
+        const rebootDeadline = Date.now() + 10000;
+        while (!doc.getElementById("boot-screen").hidden) {
+          if (Date.now() > rebootDeadline) throw new Error("Redémarrage expiré.");
+          await new Promise(function (resolve) { setTimeout(resolve, 50); });
+        }
+        run("ls ~");
+        run("scores");
+        check(doc.getElementById("output").textContent.includes("sauvegarde") &&
+          doc.getElementById("output").textContent.includes("Snake : 1"), "Le redémarrage doit conserver fichiers et records.");
+        run("save delete");
+        check(localStorage.getItem(key) !== null, "La suppression doit exiger une confirmation.");
+        const setItem = frame.contentWindow.Storage.prototype.setItem;
+        frame.contentWindow.Storage.prototype.setItem = function () { throw new Error("Stockage plein"); };
+        run("save delete confirm");
+        run("save delete game confirm");
+        check(JSON.parse(localStorage.getItem(key)).scores.snake === 1, "Un échec d'écriture ne doit pas effacer les records sauvegardés.");
+        run("scores");
+        check(doc.getElementById("output").textContent.includes("Snake : 1"), "Un échec d'écriture doit conserver les records en mémoire.");
+        frame.contentWindow.Storage.prototype.setItem = setItem;
+        run("save delete confirm");
+        check(JSON.parse(localStorage.getItem(key)).scores.snake === 1 &&
+          JSON.parse(localStorage.getItem(key)).archiveVoiceCount === 0, "La réinitialisation doit conserver les records et réinitialiser la voix.");
+        doc = await boot();
+        run("scores");
+        check(doc.getElementById("output").textContent.includes("Snake : 1"), "Les records doivent survivre au rechargement.");
+        run("touch conserve");
+        run("save delete game");
+        check(JSON.parse(localStorage.getItem(key)).scores.snake === 1, "La suppression des records exige une confirmation.");
+        run("save delete game confirm");
+        check(JSON.parse(localStorage.getItem(key)).scores.snake === 0 &&
+          JSON.parse(localStorage.getItem(key)).disk.children.conserve, "Seuls les records doivent être supprimés.");
+        doc = await boot();
+        run("scores");
+        check(doc.getElementById("output").textContent.includes("Snake : 0"), "La suppression des records doit persister.");
+        localStorage.setItem(key, "{invalid");
+        doc = await boot();
+        run("touch test");
+        check(doc.getElementById("output").textContent.includes("Sauvegarde inaccessible ou invalide"), "Une sauvegarde invalide doit être signalée.");
+        check(localStorage.getItem(key) === "{invalid", "Une sauvegarde invalide ne doit pas être écrasée.");
+        run("save delete confirm");
+        check(localStorage.getItem(key) === "{invalid", "La suppression ordinaire ne doit pas perdre des records illisibles.");
+        run("save delete all confirm");
+        check(localStorage.getItem(key) === null, "La suppression complète doit effacer explicitement les données invalides.");
+        frame.contentWindow.Storage.prototype.setItem = function () { throw new Error("Stockage plein"); };
+        run("touch test");
+        run("save status");
+        run("save now");
+        const output = doc.getElementById("output").textContent;
+        check(output.includes("Dernière sauvegarde échouée") && output.split("Sauvegarde impossible : Stockage plein").length === 3,
+          "Une erreur d'écriture doit être visible, y compris lors d'une demande manuelle.");
+        result.dataset.status = "passed";
+        result.textContent = "Tests de sauvegarde réussis.";
+      } catch (error) {
+        result.dataset.status = "failed";
+        result.textContent = error.stack || error.message;
+      } finally {
+        frame.src = "about:blank";
+        if (originalSave === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, originalSave);
+      }
+    });
+  </script>
+</body>
+</html>

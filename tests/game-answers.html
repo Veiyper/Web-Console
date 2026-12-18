@@ -6,12 +6,19 @@
 </head>
 <body>
   <pre id="result" data-status="running">Tests en cours...</pre>
-  <iframe id="app" src="../index.html" title="Terminal de test"></iframe>
+  <iframe id="app" title="Terminal de test"></iframe>
   <script>
     window.addEventListener("load", async function () {
       const result = document.getElementById("result");
+      const key = "vesper.save.v1";
+      const originalSave = localStorage.getItem(key);
       try {
-        const app = document.getElementById("app").contentWindow;
+        localStorage.removeItem(key);
+        const frame = document.getElementById("app");
+        const loaded = new Promise(function (resolve) { frame.addEventListener("load", resolve, { once: true }); });
+        frame.src = "../index.html";
+        await loaded;
+        const app = frame.contentWindow;
         const doc = app.document;
         const errors = [];
         app.addEventListener("error", function (event) { errors.push(event.message); });
@@ -279,6 +286,10 @@
       } catch (error) {
         result.dataset.status = "failed";
         result.textContent = error.stack || error.message;
+      } finally {
+        document.getElementById("app").src = "about:blank";
+        if (originalSave === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, originalSave);
       }
     });
   </script>

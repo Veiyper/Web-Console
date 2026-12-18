@@ -1242,14 +1242,19 @@
     @keyframes crt-caret-blink { to { visibility: hidden; } }
 
     .files {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      display: flex;
+      flex-wrap: wrap;
       gap: 3px 20px;
       max-width: 760px;
       padding: 7px 0;
     }
 
-    .file-item { color: var(--green); }
+    .file-item {
+      min-width: min(135px, 100%);
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      color: var(--green);
+    }
     .file-item.dir::after { content: "/"; color: var(--dim); }
     .file-item.program { color: var(--amber); }
     .help-grid {
@@ -1350,7 +1355,7 @@
       .crt-hardware { gap: 5px; }
       .crt-knob { width: 17px; height: 17px; }
       .help-grid { grid-template-columns: 105px minmax(0, 1fr); gap: 3px 12px; }
-      .files { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 12px; }
+      .files { gap: 3px 12px; }
       .arcade-board { font-size: 11px; }
     }
 

@@ -6,7 +6,7 @@
 </head>
 <body>
   <pre id="result" data-status="running">Tests en cours...</pre>
-  <iframe id="app" title="Terminal de test"></iframe>
+  <iframe id="app" title="Terminal de test" width="1200" height="800"></iframe>
   <script>
     window.addEventListener("load", async function () {
       const result = document.getElementById("result");
@@ -85,6 +85,19 @@
         check(!run("ls -la").includes(".sillage"), "L'archive ne doit pas apparaître dans ls -la.");
         check(!run("tree -a").includes(".sillage"), "L'archive ne doit pas apparaître dans tree -a.");
         check(!run("find").includes(".sillage"), "La recherche ne doit pas révéler l'archive.");
+        ["ls -la", "tree -a", "find"].forEach(function (command) {
+          const output = run(command);
+          check(!output.includes(".relais") && !output.includes(".veille"), "Les nouvelles archives doivent rester dissimulées.");
+        });
+        check(run("cd ~/.relais").includes("dossier introuvable") &&
+          run("pushd ~/.veille").includes("dossier introuvable") &&
+          run("cat ~/.relais/02_mesures.txt").includes("fichier introuvable") &&
+          run("ls ~/.veille").includes("chemin introuvable"),
+          "Les archives suivantes ne doivent pas être accessibles avant Sillage.");
+        check(run("mkdir -p ~/.relais/essai").includes("introuvable") &&
+          run("touch ~/.veille/essai").includes("introuvable") &&
+          run("rm -r ~/.relais").includes("introuvable"),
+          "Les archives verrouillées ne doivent pas pouvoir être modifiées ou supprimées.");
         check(run("cd ~/sillage").includes("dossiers cachés commencent par un point"), "Le nom de l'archive sans point doit donner un indice.");
         check(run("cd sillage").includes("dossiers cachés commencent par un point"), "L'indice doit aussi fonctionner depuis la racine avec un chemin relatif.");
         check(!run("cd ~/docs/sillage").includes("dossiers cachés commencent par un point"), "L'indice ne doit concerner que l'archive à la racine.");
@@ -132,6 +145,9 @@
         check(doc.getElementById("output").textContent.includes("Elle aussi."), "La bande doit pouvoir revenir après effacement.");
         run("cd ~/.sillage");
         check(run("pwd").includes("~/.sillage"), "L'archive doit être accessible par son nom.");
+        check(run("cd ~/.veille").includes("dossier introuvable") &&
+          run("cat ~/.veille/presence.txt").includes("fichier introuvable"),
+          "La veille doit rester inaccessible tant que le relais n'a pas été découvert.");
         check(archiveTimers.size === 0, "La bande ne doit plus interrompre la lecture après découverte.");
         run("cd ~");
         check(run("ls").includes(".sillage"), "L'archive découverte doit apparaître dans ls.");
@@ -149,14 +165,51 @@
         const protocol = run("cat 01_protocole.txt");
         check(protocol.includes("Station évacuée") && protocol.includes("Aucune relève prévue") && protocol.includes("Si une voix prononce votre nom"), "Le protocole doit poser le contexte, l'abandon et la menace.");
         check(run("cat 02_rapport.txt").includes("Trois voix"), "Le rapport doit évoquer la troisième voix.");
-        check(run("cat 03_note_vale.txt").includes("dossier du relais"), "La note doit conserver la piste suivante.");
+        const valeNote = run("cat 03_note_vale.txt");
+        check(valeNote.includes("dossier du relais") && valeNote.includes("à la racine"), "La note doit orienter vers le relais.");
         const savedRecording = run("cat 04_bande.txt");
         app.VesperData.archiveRecording.forEach(function (line) {
           check(savedRecording.includes(line), "La transcription doit correspondre à la bande diffusée.");
         });
         app.Math.random = function () { return 0; };
         check(run("cat 04_bande.txt").includes("laquelle des voix était la bonne"), "La transcription doit parfois provoquer une réaction.");
+        check(run("cat 03_note_vale.txt").includes("Je croyais que ce dossier avait été effacé"), "La note doit parfois provoquer une réaction.");
+        check(run("cat ~/docs/frequences.txt").includes("je ne devrais pas savoir"), "Le répertoire doit parfois provoquer une réaction.");
         app.Math.random = originalRandom;
+        check(complete("cd ~/.r").value === "cd ~/.r", "La complétion ne doit pas révéler le relais avant sa découverte.");
+        run("cd ~/.relais");
+        check(run("pwd").includes("~/.relais"), "Le relais doit être accessible par son nom.");
+        run("ls");
+        const relayListing = Array.from(doc.querySelectorAll("#output .files")).pop();
+        const relayItems = Array.from(relayListing.querySelectorAll(".file-item"));
+        check(relayItems.map(function (item) { return item.textContent; }).join(",") ===
+          "01_installation.txt,02_mesures.txt,03_intervention.txt,04_note_moroz.txt,05_releve.txt",
+          "La liste du relais doit afficher tous les fichiers dans l'ordre.");
+        relayItems.forEach(function (item, index) {
+          const bounds = item.getBoundingClientRect();
+          relayItems.slice(index + 1).forEach(function (other) {
+            const next = other.getBoundingClientRect();
+            check(bounds.right <= next.left || next.right <= bounds.left || bounds.bottom <= next.top || next.bottom <= bounds.top,
+              "Les noms des fichiers ne doivent pas se chevaucher.");
+          });
+        });
+        check(run("cat 01_installation.txt").includes("liaison reste active") &&
+          run("cat 02_mesures.txt").includes("Elle n'a rien dit") &&
+          run("cat 04_note_moroz.txt").includes("je ne crois pas qu'elle parle de ça"), "Les documents du relais doivent raconter la suite.");
+        const releve = run("cat 05_releve.txt");
+        const frequencies = run("cat ~/docs/frequences.txt");
+        check(releve.includes("4 625 kHz : signal détecté") && releve.includes("nom du canal") &&
+          frequencies.includes("4 625 kHz — canal de veille"), "Le relevé et le répertoire doivent permettre de retrouver la veille.");
+        run("cd ~");
+        check(run("ls").includes(".relais") && !run("tree -a").includes(".veille"), "Seule l'archive découverte doit être révélée.");
+        check(complete("cd .r").value === "cd .relais/", "La complétion doit proposer le relais découvert.");
+        run("cd ~/.veille");
+        const presence = run("cat presence.txt");
+        check(presence.includes("23:47 — Demande exécutée") && presence.includes("23:48 — Une présence détectée derrière Moroz") &&
+          !presence.includes("La surveillance était coupée.") && !presence.includes("Comment Vesper"),
+          "Le rapport doit se terminer par la dernière présence, sans commentaire explicatif.");
+        run("cd ~");
+        check(run("ls").includes(".veille") && run("find").includes(".veille"), "La veille découverte doit devenir visible.");
         run("reboot");
         const rebootDeadline = Date.now() + 10000;
         while (!doc.getElementById("boot-screen").hidden) {
@@ -166,6 +219,7 @@
         check(archiveTimers.size === 0, "Le redémarrage ne doit pas reprogrammer la bande après découverte.");
         check(run("pwd").includes("guest@vesper:~$"), "Le redémarrage doit revenir à la racine.");
         check(run("ls -a").includes(".sillage") && run("tree -a").includes(".sillage") && run("find").includes(".sillage"), "L'archive découverte doit rester visible après redémarrage.");
+        check(run("ls").includes(".relais") && run("ls").includes(".veille"), "Les nouvelles découvertes doivent persister après redémarrage.");
         app.setTimeout = nativeSetTimeout;
         app.clearTimeout = nativeClearTimeout;
         delete doc.hidden;
@@ -179,6 +233,20 @@
         check(complete("color #12").value === "color #12", "Tab ne doit pas modifier un code hexadécimal.");
         check(complete("hel").value === "help ", "La complétion des commandes doit rester disponible.");
         check(complete("cd ~/games/ar").value === "cd ~/games/arcade/", "La complétion des chemins doit rester disponible.");
+        const saveOptions = complete("save");
+        check(saveOptions.value === "save " && ["status", "now", "delete"].every(function (name) { return saveOptions.suggestions.includes(name); }),
+          "Tab après save doit proposer les sous-commandes.");
+        check(complete("save st").value === "save status " && complete("save n").value === "save now ",
+          "Tab doit compléter les sous-commandes de save.");
+        const deleteOptions = complete("save delete ");
+        check(["confirm", "game", "all"].every(function (name) { return deleteOptions.suggestions.includes(name); }),
+          "Tab doit proposer les choix de suppression.");
+        check(complete("save delete g").value === "save delete game " &&
+          complete("save delete game c").value === "save delete game confirm " &&
+          complete("save delete all ").value === "save delete all confirm ",
+          "Tab doit compléter les confirmations selon le contexte.");
+        check(complete("save now ").value === "save now " && complete("save delete inconnu ").value === "save delete inconnu ",
+          "Tab ne doit rien proposer après une sous-commande complète ou invalide.");
 
         check(complete("abo").value === "about ", "Tab doit compléter la commande about.");
         check(run("about").includes("console rétro interactive"), "about doit présenter le projet.");

@@ -81,6 +81,7 @@
       let crtPowerEventTriggered = false;
       let archiveEventTimer = null;
       let archiveDiscovered = false;
+      let relayDiscovered = false;
       let archiveVoiceCount = 0;
       const saveKey = "vesper.save.v1";
       let saveBlocked = false;
@@ -119,14 +120,64 @@
       function updatePrompt() {
         promptLabel.textContent = currentPrompt();
         cwdStatus.textContent = formatPath(currentPath) + (currentPath.length === 0 ? "/" : "");
-        const archive = virtualDisk.children[".sillage"];
-        if (currentPath[0] === ".sillage" && archive && archive.concealed) {
-          archiveDiscovered = true;
+        const archive = virtualDisk.children[currentPath[0]];
+        if (archive && archive.type === "directory" && archive.concealed) {
           archive.concealed = false;
           archive.revealed = true;
-          if (archiveEventTimer !== null) window.clearTimeout(archiveEventTimer);
-          archiveEventTimer = null;
+          if (currentPath[0] === ".sillage") {
+            archiveDiscovered = true;
+            if (archiveEventTimer !== null) window.clearTimeout(archiveEventTimer);
+            archiveEventTimer = null;
+          } else if (currentPath[0] === ".relais") relayDiscovered = true;
         }
+      }
+
+      function migrateStory(disk) {
+        const fresh = createVirtualDisk();
+        const conflicts = [];
+        [".relais", ".veille"].forEach(function (name) {
+          if (Object.prototype.hasOwnProperty.call(disk.children, name)) conflicts.push(name);
+          else disk.children[name] = fresh.children[name];
+        });
+        const docs = disk.children.docs;
+        if (docs && docs.type === "directory" && !Object.prototype.hasOwnProperty.call(docs.children, "frequences.txt")) {
+          docs.children["frequences.txt"] = fresh.children.docs.children["frequences.txt"];
+        } else conflicts.push("~/docs/frequences.txt");
+        const sillage = disk.children[".sillage"];
+        const note = sillage && sillage.type === "directory" && sillage.children["03_note_vale.txt"];
+        const updatedNote = fresh.children[".sillage"].children["03_note_vale.txt"];
+        const addition = "Le dossier est à la racine, comme celui-ci.\nJ'espère seulement qu'il ne l'a pas trouvé avant vous.\n\n";
+        if (note && note.type === "file" && note.content === updatedNote.content.replace(addition, "")) {
+          note.content = updatedNote.content;
+        } else conflicts.push("~/.sillage/03_note_vale.txt");
+        return conflicts;
+      }
+
+      function migrateRelayNames(disk) {
+        const relay = disk.children[".relais"];
+        if (!relay || relay.type !== "directory") return [];
+        const conflicts = [];
+        [["03_note_moroz.txt", "04_note_moroz.txt"], ["04_releve.txt", "05_releve.txt"]].forEach(function (names) {
+          if (!Object.prototype.hasOwnProperty.call(relay.children, names[0])) return;
+          if (Object.prototype.hasOwnProperty.call(relay.children, names[1])) {
+            conflicts.push("~/.relais/" + names[1]);
+            return;
+          }
+          relay.children[names[1]] = relay.children[names[0]];
+          delete relay.children[names[0]];
+        });
+        return conflicts;
+      }
+
+      function migratePresence(disk) {
+        const veille = disk.children[".veille"];
+        const presence = veille && veille.type === "directory" && veille.children["presence.txt"];
+        if (!presence || presence.type !== "file") return [];
+        const updated = createVirtualDisk().children[".veille"].children["presence.txt"].content;
+        const removed = "\n\nLa surveillance était coupée.\nComment Vesper a-t-il enregistré la dernière ligne ?";
+        if (presence.content === updated + removed) presence.content = updated;
+        else if (presence.content.includes(removed)) return ["~/.veille/presence.txt"];
+        return [];
       }
 
       function restoreDisk(node, depth) {
@@ -158,7 +209,10 @@
           const raw = localStorage.getItem(saveKey);
           if (raw === null) return;
           const saved = JSON.parse(raw);
-          if (!saved || saved.version !== 1 || typeof saved.archiveDiscovered !== "boolean" ||
+          if (!saved || saved.version !== 1 || (saved.storyVersion !== undefined && saved.storyVersion !== 2 &&
+              saved.storyVersion !== 3 && saved.storyVersion !== 4) ||
+              typeof saved.archiveDiscovered !== "boolean" ||
+              (saved.relayDiscovered !== undefined && typeof saved.relayDiscovered !== "boolean") ||
               typeof saved.sound !== "boolean" || typeof saved.crt !== "boolean" || typeof saved.color !== "string" ||
               (saved.archiveVoiceCount !== undefined && (!Number.isInteger(saved.archiveVoiceCount) ||
                 saved.archiveVoiceCount < 0 || saved.archiveVoiceCount > 2)) ||
@@ -173,8 +227,14 @@
           let hex = terminalColors[name] || saved.color;
           if (/^#[0-9a-f]{3}$/i.test(hex)) hex = "#" + hex.slice(1).split("").map(function (digit) { return digit + digit; }).join("");
           if (!/^#[0-9a-f]{6}$/i.test(hex) && saved.color !== "défaut") throw new Error("Couleur sauvegardée invalide");
+          const conflicts = saved.storyVersion === undefined ? migrateStory(disk) : [];
+          if (saved.storyVersion === 2) conflicts.push.apply(conflicts, migrateRelayNames(disk));
+          if (saved.storyVersion === 2 || saved.storyVersion === 3) conflicts.push.apply(conflicts, migratePresence(disk));
           virtualDisk = disk;
           archiveDiscovered = saved.archiveDiscovered;
+          relayDiscovered = saved.relayDiscovered === undefined
+            ? Boolean(disk.children[".relais"] && disk.children[".relais"].revealed)
+            : saved.relayDiscovered;
           archiveVoiceCount = saved.archiveVoiceCount === undefined ? 0 : saved.archiveVoiceCount;
           savedSound = saved.sound;
           savedCrt = saved.crt;
@@ -182,6 +242,9 @@
           history.push.apply(history, saved.history);
           historyIndex = history.length;
           if (saved.color !== "défaut") setTerminalColor(hex, saved.color);
+          if (conflicts.length) {
+            appendLine("Suite de l'histoire : éléments existants ou absents conservés sans modification : " + conflicts.join(", ") + ".", "info");
+          }
         } catch (error) {
           saveBlocked = true;
           appendLine("Sauvegarde inaccessible ou invalide : " + error.message + ". Elle n'a pas été remplacée.", "error");
@@ -192,7 +255,7 @@
         if (saveBlocked) return false;
         try {
           localStorage.setItem(saveKey, JSON.stringify({
-            version: 1, disk: virtualDisk, archiveDiscovered: archiveDiscovered,
+            version: 1, storyVersion: 4, disk: virtualDisk, archiveDiscovered: archiveDiscovered, relayDiscovered: relayDiscovered,
             archiveVoiceCount: archiveVoiceCount,
             sound: savedSound, crt: savedCrt,
             color: terminalColor, history: history, scores: scores
@@ -233,7 +296,17 @@
         return parts;
       }
 
+      function isLockedArchive(path) {
+        const name = path[0];
+        const node = virtualDisk.children[name];
+        if (!node || node.type !== "directory" || (!node.concealed && !node.revealed)) return false;
+        if (name === ".relais") return !archiveDiscovered;
+        if (name === ".veille") return !archiveDiscovered || !relayDiscovered;
+        return false;
+      }
+
       function getNode(path) {
+        if (isLockedArchive(path)) return null;
         let node = virtualDisk;
         for (let i = 0; i < path.length; i++) {
           if (!node || node.type !== "directory") return null;
@@ -251,7 +324,8 @@
         return Object.keys(node.children)
           .filter(function (name) {
             const child = node.children[name];
-            return !child.concealed && (showHidden || child.revealed || name.charAt(0) !== ".");
+            return !(node === virtualDisk && isLockedArchive([name])) &&
+              !child.concealed && (showHidden || child.revealed || name.charAt(0) !== ".");
           })
           .sort(function (a, b) { return a.localeCompare(b); });
       }
@@ -381,7 +455,7 @@
         const precedingArguments = precedingTokens.slice(1);
         let matches = [];
 
-        if (!command && typed.toLowerCase() === "color" && cursor === input.value.length) {
+        if (!command && ["color", "save"].indexOf(typed.toLowerCase()) !== -1 && cursor === input.value.length) {
           input.value = before + " ";
           input.setSelectionRange(cursor + 1, cursor + 1);
           updateCommandMirror();
@@ -396,6 +470,14 @@
           matches = Object.keys(terminalColors).concat("reset")
             .filter(function (name) { return name.indexOf(typed.toLowerCase()) === 0; })
             .map(function (name) { return { label: name, value: name }; });
+        } else if (command === "save") {
+          let options = [];
+          if (precedingArguments.length === 0) options = ["status", "now", "delete"];
+          else if (precedingArguments.length === 1 && precedingArguments[0] === "delete") options = ["confirm", "game", "all"];
+          else if (precedingArguments.length === 2 && precedingArguments[0] === "delete" &&
+                   (precedingArguments[1] === "game" || precedingArguments[1] === "all")) options = ["confirm"];
+          matches = options.filter(function (option) { return option.indexOf(typed.toLowerCase()) === 0; })
+            .map(function (option) { return { label: option, value: option }; });
         } else if (typed.charAt(0) === "-") {
           matches = getOptionCompletions(command, typed);
         } else if (pathCompletionCommands.indexOf(command) !== -1) {
@@ -698,6 +780,12 @@
           if (path.length === 2 && path[0] === ".sillage" && path[1] === "04_bande.txt" && Math.random() < 0.1) {
             appendLine("Je ne sais plus laquelle des voix était la bonne.", "info");
           }
+          if (path.length === 2 && path[0] === ".sillage" && path[1] === "03_note_vale.txt" && Math.random() < 0.1) {
+            appendLine("Le relais ? Je croyais que ce dossier avait été effacé.", "info");
+          }
+          if (path.length === 2 && path[0] === "docs" && path[1] === "frequences.txt" && Math.random() < 0.1) {
+            appendLine("Le canal de veille ? Il n'a pas servi depuis des années. Normalement, je ne devrais pas savoir ça.", "info");
+          }
         });
       }
 
@@ -719,8 +807,8 @@
       function collectFindResults(node, path, pattern, results) {
         if (!node || node.type !== "directory") return;
         Object.keys(node.children).sort().forEach(function (name) {
-          if (node.children[name].concealed) return;
           const childPath = path.concat(name);
+          if (node.children[name].concealed || isLockedArchive(childPath)) return;
           if (pattern.test(name)) results.push(formatPath(childPath));
           if (node.children[name].type === "directory") {
             collectFindResults(node.children[name], childPath, pattern, results);
@@ -730,6 +818,7 @@
 
       function writeVirtualFile(path, contents) {
         if (!path.length) return "Un nom de fichier est requis.";
+        if (isLockedArchive(path)) return "Chemin introuvable : " + formatPath(path);
         const parentInfo = getParent(path);
         const parent = getNode(parentInfo.path);
         if (!parent || parent.type !== "directory") {
@@ -744,6 +833,7 @@
 
       function removeVirtualPath(path, recursive) {
         if (!path.length) return "La racine ne peut pas être supprimée.";
+        if (isLockedArchive(path)) return "Chemin introuvable : " + formatPath(path);
         const parentInfo = getParent(path);
         const parent = getNode(parentInfo.path);
         const node = parent && parent.type === "directory" ? parent.children[parentInfo.name] : null;
@@ -1721,7 +1811,7 @@
             const freshDisk = createVirtualDisk();
             try {
               localStorage.setItem(saveKey, JSON.stringify({
-                version: 1, disk: freshDisk, archiveDiscovered: false, archiveVoiceCount: 0,
+                version: 1, storyVersion: 4, disk: freshDisk, archiveDiscovered: false, relayDiscovered: false, archiveVoiceCount: 0,
                 sound: true, crt: false, color: "défaut", history: [], scores: scores
               }));
               saveErrorReported = false;
@@ -1882,6 +1972,10 @@
           if (!paths.length) { appendLine("Utilisation : mkdir [-p] DOSSIER", "error"); return; }
           paths.forEach(function (name) {
             const path = resolvePath(name);
+            if (isLockedArchive(path)) {
+              appendLine("mkdir: dossier parent introuvable : " + name, "error");
+              return;
+            }
             if (parents) {
               let current = virtualDisk;
               for (const segment of path) {
@@ -2762,6 +2856,7 @@
         archiveEventTimer = null;
         if (clearSavedData) {
           archiveDiscovered = false;
+          relayDiscovered = false;
           archiveVoiceCount = 0;
           resetTerminalColor();
           virtualDisk = freshDisk || createVirtualDisk();

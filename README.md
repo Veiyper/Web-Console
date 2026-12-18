@@ -28,7 +28,7 @@ Exemples : `hel<Tab>` complète `help`, `color<Tab>` affiche les couleurs et `cd
 `help` liste les commandes ; `man COMMANDE` ou `help COMMANDE` explique leur usage.
 Pour lire ce guide dans le terminal, saisissez `cat ~/readme.txt`.
 
-Vesper garde aussi quelques archives à découvrir. Certaines ne figurent pas dans les listes, même avec `-a`, tant qu'elles n'ont pas été découvertes ; les indices et les transcriptions restent accessibles sans le son.
+Vesper garde aussi quelques archives à découvrir. Certaines ne figurent pas dans les listes, même avec `-a`, tant qu'elles n'ont pas été découvertes ; certaines ne sont accessibles qu'après une découverte précédente. Les indices et les transcriptions restent accessibles sans le son.
 
 ## Commandes
 
@@ -116,7 +116,9 @@ Les commandes et fichiers sont simulés : ils n'accèdent pas aux fichiers de l'
 
 Les fichiers virtuels, l'historique des commandes, les réglages, les découvertes de l'histoire et les records de Snake, Tetris et Pong sont sauvegardés automatiquement dans le stockage local du navigateur. Les parties en cours ne sont pas reprises. La sauvegarde reste propre au navigateur et à l'origine de la page ; elle peut disparaître si les données du navigateur sont effacées et n'est pas synchronisée entre appareils. Utilisez un seul onglet Vesper à la fois : plusieurs onglets peuvent écraser leurs sauvegardes respectives, y compris les records. Évitez de saisir des informations sensibles dans les commandes : leur historique est conservé.
 
-`save status` affiche l'état et `save now` force l'enregistrement. `save delete confirm` réinitialise la progression et les réglages sans effacer les records ; `save delete game confirm` efface uniquement les records ; `save delete all confirm` efface explicitement l'ensemble. La réinitialisation de la progression rend à nouveau disponibles les événements limités de l'histoire. Si la sauvegarde est invalide ou inaccessible, le terminal signale l'erreur et ne la remplace pas automatiquement ; seule la suppression complète peut effacer une sauvegarde invalide.
+Les anciennes sauvegardes reçoivent les nouvelles archives sans écraser les fichiers existants ; les éventuels conflits sont signalés au démarrage.
+
+`save status` affiche l'état et `save now` force l'enregistrement. La touche Tab propose les sous-commandes et leurs options. `save delete confirm` réinitialise la progression et les réglages sans effacer les records ; `save delete game confirm` efface uniquement les records ; `save delete all confirm` efface explicitement l'ensemble. La réinitialisation de la progression rend à nouveau disponibles les événements limités de l'histoire. Si la sauvegarde est invalide ou inaccessible, le terminal signale l'erreur et ne la remplace pas automatiquement ; seule la suppression complète peut effacer une sauvegarde invalide.
 
 Pour lancer les tests, démarrez `python -m http.server 8000` à la racine puis ouvrez `http://localhost:8000/tests/save.html`, `tests/virtual-disk.html`, `tests/game-answers.html` ou `tests/archive-audio.html`. Lancez-les séparément, sans autre onglet Vesper sur la même origine : ils utilisent temporairement le stockage local et restaurent ensuite la sauvegarde précédente.
 

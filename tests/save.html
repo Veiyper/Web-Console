@@ -48,10 +48,125 @@
         check(JSON.parse(localStorage.getItem(key)).scores.snake === 1, "Le record Snake doit être enregistré pendant la partie.");
         const oldSave = JSON.parse(localStorage.getItem(key));
         delete oldSave.archiveVoiceCount;
+        delete oldSave.storyVersion;
+        delete oldSave.disk.children[".relais"];
+        delete oldSave.disk.children[".veille"];
+        delete oldSave.disk.children.docs.children["frequences.txt"];
+        oldSave.disk.children[".sillage"].children["03_note_vale.txt"].content =
+          oldSave.disk.children[".sillage"].children["03_note_vale.txt"].content.replace(
+            "Le dossier est à la racine, comme celui-ci.\nJ'espère seulement qu'il ne l'a pas trouvé avant vous.\n\n", "");
         localStorage.setItem(key, JSON.stringify(oldSave));
         doc = await boot();
         run("save now");
-        check(JSON.parse(localStorage.getItem(key)).archiveVoiceCount === 0, "Une ancienne sauvegarde doit conserver deux possibilités de voix.");
+        const migrated = JSON.parse(localStorage.getItem(key));
+        check(migrated.archiveVoiceCount === 0, "Une ancienne sauvegarde doit conserver deux possibilités de voix.");
+        check(migrated.storyVersion === 4 && migrated.disk.children[".relais"].concealed &&
+          migrated.disk.children[".veille"].concealed && migrated.disk.children.docs.children["frequences.txt"] &&
+          migrated.disk.children[".sillage"].children["03_note_vale.txt"].content.includes("à la racine") &&
+          migrated.disk.children.sauvegarde.children.test && migrated.scores.snake === 1,
+          "La migration doit ajouter la suite sans perdre la progression.");
+        run("cd ~/.relais");
+        const discoveredRelaySave = JSON.parse(localStorage.getItem(key));
+        check(discoveredRelaySave.relayDiscovered === true, "La découverte du relais doit être sauvegardée.");
+        delete discoveredRelaySave.relayDiscovered;
+        localStorage.setItem(key, JSON.stringify(discoveredRelaySave));
+        doc = await boot();
+        run("ls ~");
+        const afterReload = doc.getElementById("output").textContent;
+        check(afterReload.includes(".relais") && !afterReload.includes(".veille"),
+          "La découverte doit survivre au rechargement sans révéler les autres archives.");
+        const resumedSave = JSON.parse(localStorage.getItem(key));
+        const outOfOrder = JSON.parse(JSON.stringify(resumedSave));
+        outOfOrder.archiveDiscovered = false;
+        outOfOrder.disk.children[".sillage"].concealed = true;
+        delete outOfOrder.disk.children[".sillage"].revealed;
+        outOfOrder.disk.children[".veille"].concealed = false;
+        outOfOrder.disk.children[".veille"].revealed = true;
+        localStorage.setItem(key, JSON.stringify(outOfOrder));
+        doc = await boot();
+        run("ls ~");
+        check(!doc.getElementById("output").textContent.includes(".relais") &&
+          !doc.getElementById("output").textContent.includes(".veille"),
+          "Même déjà révélées dans une ancienne sauvegarde, les archives doivent respecter leurs prérequis.");
+        run("cd ~/.sillage");
+        run("cd ~/.veille");
+        run("cat presence.txt");
+        check(doc.getElementById("output").textContent.includes("Une présence détectée derrière Moroz"),
+          "Les découvertes antérieures doivent être conservées après avoir retrouvé leur prérequis.");
+        localStorage.setItem(key, JSON.stringify(resumedSave));
+        doc = await boot();
+        run("rm -r ~/.relais");
+        doc = await boot();
+        check(!JSON.parse(localStorage.getItem(key)).disk.children[".relais"], "Une archive supprimée après migration ne doit pas réapparaître.");
+        run("cd ~/.veille");
+        run("cat presence.txt");
+        check(doc.getElementById("output").textContent.includes("Une présence détectée derrière Moroz"),
+          "La découverte migrée du relais doit persister même si le dossier est supprimé.");
+        const conflictingSave = JSON.parse(JSON.stringify(oldSave));
+        conflictingSave.disk.children[".relais"] = { type: "file", content: "personnel", modified: new Date().toISOString() };
+        conflictingSave.disk.children.docs.children["frequences.txt"] = { type: "file", content: "personnel", modified: new Date().toISOString() };
+        conflictingSave.disk.children[".sillage"].children["03_note_vale.txt"].content = "note personnelle";
+        localStorage.setItem(key, JSON.stringify(conflictingSave));
+        doc = await boot();
+        check(doc.getElementById("output").textContent.includes("éléments existants ou absents conservés"),
+          "Les conflits de migration doivent être signalés.");
+        run("save now");
+        const conflicts = JSON.parse(localStorage.getItem(key));
+        check(conflicts.disk.children[".relais"].content === "personnel" &&
+          conflicts.disk.children.docs.children["frequences.txt"].content === "personnel" &&
+          conflicts.disk.children[".sillage"].children["03_note_vale.txt"].content === "note personnelle",
+          "La migration ne doit pas écraser les fichiers personnels.");
+        const oldRelaySave = JSON.parse(JSON.stringify(migrated));
+        oldRelaySave.storyVersion = 2;
+        const oldRelay = oldRelaySave.disk.children[".relais"].children;
+        oldRelay["03_note_moroz.txt"] = oldRelay["04_note_moroz.txt"];
+        oldRelay["03_note_moroz.txt"].content = "note modifiée";
+        delete oldRelay["04_note_moroz.txt"];
+        oldRelay["04_releve.txt"] = oldRelay["05_releve.txt"];
+        delete oldRelay["05_releve.txt"];
+        const removedPresenceText = "\n\nLa surveillance était coupée.\nComment Vesper a-t-il enregistré la dernière ligne ?";
+        oldRelaySave.disk.children[".veille"].children["presence.txt"].content += removedPresenceText;
+        localStorage.setItem(key, JSON.stringify(oldRelaySave));
+        doc = await boot();
+        run("save now");
+        const renamed = JSON.parse(localStorage.getItem(key));
+        const renamedRelay = renamed.disk.children[".relais"].children;
+        check(renamed.storyVersion === 4 && renamedRelay["04_note_moroz.txt"].content === "note modifiée" &&
+          renamedRelay["05_releve.txt"] && !renamedRelay["03_note_moroz.txt"] && !renamedRelay["04_releve.txt"] &&
+          renamed.scores.snake === 1 &&
+          !renamed.disk.children[".veille"].children["presence.txt"].content.includes(removedPresenceText),
+          "La migration doit renuméroter les documents et corriger le rapport sans perdre la progression.");
+        oldRelay["04_note_moroz.txt"] = { type: "file", content: "personnel", modified: new Date().toISOString() };
+        localStorage.setItem(key, JSON.stringify(oldRelaySave));
+        doc = await boot();
+        check(doc.getElementById("output").textContent.includes("éléments existants ou absents conservés"),
+          "Un conflit de renumérotation doit être signalé.");
+        run("save now");
+        const renameConflict = JSON.parse(localStorage.getItem(key)).disk.children[".relais"].children;
+        check(renameConflict["03_note_moroz.txt"].content === "note modifiée" &&
+          renameConflict["04_note_moroz.txt"].content === "personnel",
+          "La renumérotation ne doit écraser aucun fichier en cas de conflit.");
+        const oldPresenceSave = JSON.parse(JSON.stringify(migrated));
+        oldPresenceSave.storyVersion = 3;
+        const oldPresence = oldPresenceSave.disk.children[".veille"].children["presence.txt"];
+        oldPresence.content += removedPresenceText;
+        localStorage.setItem(key, JSON.stringify(oldPresenceSave));
+        doc = await boot();
+        run("save now");
+        const updatedPresence = JSON.parse(localStorage.getItem(key));
+        check(updatedPresence.storyVersion === 4 &&
+          updatedPresence.disk.children[".veille"].children["presence.txt"].content === migrated.disk.children[".veille"].children["presence.txt"].content &&
+          updatedPresence.disk.children.sauvegarde.children.test && updatedPresence.scores.snake === 1,
+          "Le rapport d'une ancienne sauvegarde doit être corrigé sans perdre la progression.");
+        oldPresence.content += "\nNote personnelle.";
+        localStorage.setItem(key, JSON.stringify(oldPresenceSave));
+        doc = await boot();
+        check(doc.getElementById("output").textContent.includes("éléments existants ou absents conservés"),
+          "Un rapport modifié qui ne peut pas être migré doit être signalé.");
+        run("save now");
+        check(JSON.parse(localStorage.getItem(key)).disk.children[".veille"].children["presence.txt"].content === oldPresence.content,
+          "Le rapport modifié par l'utilisateur ne doit pas être écrasé.");
+        localStorage.setItem(key, JSON.stringify(migrated));
         const usedVoiceSave = JSON.parse(localStorage.getItem(key));
         usedVoiceSave.archiveVoiceCount = 2;
         localStorage.setItem(key, JSON.stringify(usedVoiceSave));
@@ -86,7 +201,9 @@
         frame.contentWindow.Storage.prototype.setItem = setItem;
         run("save delete confirm");
         check(JSON.parse(localStorage.getItem(key)).scores.snake === 1 &&
-          JSON.parse(localStorage.getItem(key)).archiveVoiceCount === 0, "La réinitialisation doit conserver les records et réinitialiser la voix.");
+          JSON.parse(localStorage.getItem(key)).archiveVoiceCount === 0 &&
+          JSON.parse(localStorage.getItem(key)).relayDiscovered === false,
+          "La réinitialisation doit conserver les records et réinitialiser la progression de l'histoire.");
         doc = await boot();
         run("scores");
         check(doc.getElementById("output").textContent.includes("Snake : 1"), "Les records doivent survivre au rechargement.");

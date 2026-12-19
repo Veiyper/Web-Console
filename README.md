@@ -14,6 +14,8 @@ Ouvrez `index.html` dans un navigateur moderne, puis cliquez sur le bouton d'ali
 
 En mode CRT, l'écran peut se débrancher une fois par session, hors des parties. Faites glisser la fiche vers la prise ou utilisez les flèches pour la déplacer : la session reprend après le branchement. Si le son est activé, des bruits accompagnent le débranchement et le rebranchement ; selon vos découvertes, un autre son peut remplacer le premier jusqu'à deux fois par sauvegarde. Les boutons du moniteur permettent aussi d'éteindre la machine ou de régler le son.
 
+Des parasites peuvent aussi perturber la réception en mode CRT. Approchez du module éclairé et tournez la molette, à la souris ou avec les flèches, jusqu'à faire correspondre les deux signaux.
+
 ## Utiliser le terminal
 
 Saisissez une commande et appuyez sur Entrée. Utilisez des guillemets pour les arguments contenant des espaces : `echo "bonjour la machine"`.

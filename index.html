@@ -157,6 +157,43 @@
     <span class="crt-power-message" id="crt-power-message" role="status" aria-live="polite"></span>
   </aside>
 
+  <aside class="reception-event" id="reception-event" hidden aria-label="Réglage de la réception">
+    <div class="reception-scene">
+      <button class="reception-approach" id="reception-approach" type="button" aria-label="Approcher du module de réception">
+        <span class="reception-approach-device" aria-hidden="true">
+          <span class="reception-mini-heading">VESPER / 04</span>
+          <span class="reception-mini-displays">
+            <svg viewBox="0 0 64 30" preserveAspectRatio="none"><path d="M0 15 Q4 0 8 15 T16 15 T24 15 T32 15 T40 15 T48 15 T56 15 T64 15"></path></svg>
+            <svg viewBox="0 0 64 30" preserveAspectRatio="none"><path d="M0 15 L3 9 6 22 9 7 12 20 15 11 18 24 21 5 24 17 27 9 30 21 33 8 36 22 39 5 42 17 45 9 48 22 51 8 54 19 57 7 60 17 64 11"></path></svg>
+          </span>
+          <span class="reception-mini-controls"><span></span><i></i><b></b></span>
+        </span>
+      </button>
+      <section class="reception-module" id="reception-module" hidden aria-label="Module de réglage de la réception">
+        <div class="reception-heading"><span>VESPER / RÉCEPTEUR</span><span>UNITÉ 04</span></div>
+        <div class="reception-displays">
+          <div class="reception-display"><span>RÉFÉRENCE</span><svg viewBox="0 0 240 90" preserveAspectRatio="none" aria-hidden="true"><path id="reception-reference"></path></svg></div>
+          <div class="reception-display"><span>SIGNAL REÇU</span><svg viewBox="0 0 240 90" preserveAspectRatio="none" aria-hidden="true"><path id="reception-wave"></path></svg></div>
+        </div>
+        <div class="reception-controls">
+          <div class="reception-details" aria-hidden="true">
+            <span>FREQ. CONTROL</span><div class="reception-switches"><i></i><i></i><i></i><i></i></div>
+            <div class="reception-grille"></div><small>ANALOG SIGNAL / 04</small>
+          </div>
+          <div class="reception-adjustment">
+            <div class="reception-indicator"><i id="reception-led"></i><span>VERROUILLAGE</span></div>
+            <div class="reception-knob-wrap">
+              <div class="reception-knob" id="reception-knob" aria-hidden="true"><i></i></div>
+              <input id="reception-frequency" type="range" min="0" max="100" step="1" value="0" aria-label="Fréquence de réception" aria-describedby="reception-hint">
+            </div>
+            <span>RÉGLAGE</span>
+          </div>
+        </div>
+        <p id="reception-hint">Tournez la molette ou utilisez les flèches pour faire correspondre les deux signaux.</p>
+      </section>
+    </div>
+  </aside>
+
   <div class="workstation" id="workstation" aria-hidden="true">
     <div class="coffee-cup" aria-hidden="true">
       <svg viewBox="0 0 140 140" focusable="false">

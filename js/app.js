@@ -37,6 +37,14 @@
       const crtLoosePlugVisual = document.getElementById("crt-loose-plug-visual");
       const crtPlugCableAnchor = document.getElementById("crt-plug-cable-anchor");
       const crtPowerMessage = document.getElementById("crt-power-message");
+      const receptionEvent = document.getElementById("reception-event");
+      const receptionApproach = document.getElementById("reception-approach");
+      const receptionModule = document.getElementById("reception-module");
+      const receptionFrequency = document.getElementById("reception-frequency");
+      const receptionReference = document.getElementById("reception-reference");
+      const receptionWave = document.getElementById("reception-wave");
+      const receptionKnob = document.getElementById("reception-knob");
+      const receptionLed = document.getElementById("reception-led");
       const bootScreen = document.getElementById("boot-screen");
       const bootButton = document.getElementById("boot-button");
       const bootLog = document.getElementById("boot-log");
@@ -79,6 +87,11 @@
       let crtPowerReconnectTimer = null;
       let crtPowerShutdownTimer = null;
       let crtPowerEventTriggered = false;
+      let receptionTimer = null;
+      let receptionFinishTimer = null;
+      let receptionTriggered = false;
+      let receptionActive = false;
+      let receptionTarget = 0;
       let archiveEventTimer = null;
       let archiveDiscovered = false;
       let relayDiscovered = false;
@@ -954,7 +967,7 @@
           appendLine(restriction, "error");
         } else if (command === "signal") {
           if (expanded.length) appendLine("Utilisation : signal", "error");
-          else if (activeGame || crtTransitioning || crtPowerDisconnected || !crtTestPattern.hidden) {
+          else if (activeGame || crtTransitioning || crtPowerDisconnected || receptionActive || !crtTestPattern.hidden) {
             appendLine("La bande ne peut pas être lancée maintenant.", "error");
           } else playArchiveEvent();
         } else if (command === "unplug") {
@@ -964,6 +977,11 @@
           else if (crtPowerEventTriggered) appendLine("Le câble a déjà été rétabli pour cette session CRT.", "info");
           else if (activeGame || crtTransitioning || !crtTestPattern.hidden) appendLine("L'écran ne peut pas être débranché maintenant.", "error");
           else if (!triggerCrtPowerEvent()) appendLine("Impossible de débrancher l'écran maintenant.", "error");
+        } else if (command === "interference") {
+          if (expanded.length) appendLine("Utilisation : interference", "error");
+          else if (!consoleFrame.classList.contains("crt-mode")) appendLine("La réception nécessite le mode CRT.", "error");
+          else if (receptionTriggered) appendLine("Le récepteur a déjà été réglé pour cette session CRT.", "info");
+          else if (!triggerReceptionEvent()) appendLine("Le récepteur ne peut pas être réglé maintenant.", "error");
         } else if (handler) handler(expanded);
         else {
           const programPath = command.indexOf("/") === -1
@@ -2590,7 +2608,7 @@
           archiveEventTimer = null;
           if (archiveDiscovered || poweringOff || !workstation.classList.contains("is-live")) return;
           if (document.hidden || activeGame || input.value.trim() || !terminalWasAtBottom ||
-              crtTransitioning || crtPowerDisconnected || !crtTestPattern.hidden) {
+              crtTransitioning || crtPowerDisconnected || receptionActive || !crtTestPattern.hidden) {
             scheduleArchiveEvent(10000);
             return;
           }
@@ -2607,6 +2625,131 @@
         crtPowerReconnectTimer = null;
         crtPowerShutdownTimer = null;
       }
+
+      function clearReception() {
+        if (receptionTimer !== null) window.clearTimeout(receptionTimer);
+        if (receptionFinishTimer !== null) window.clearTimeout(receptionFinishTimer);
+        receptionTimer = null;
+        receptionFinishTimer = null;
+        if (receptionActive) audioEngine.stopWhiteNoise();
+        receptionActive = false;
+        receptionEvent.hidden = true;
+        receptionEvent.classList.remove("is-open");
+        workstation.classList.remove("crt-interference");
+      }
+
+      function receptionPath(frequency, distortion) {
+        let path = "";
+        for (let x = 0; x <= 240; x += 2) {
+          const wave = Math.sin(x / 240 * Math.PI * 2 * frequency) * 24;
+          const noise = Math.sin(x * 1.17) * distortion * 5 + Math.sin(x * .43) * distortion * 3;
+          path += (x ? " L " : "M ") + x + " " + (45 + wave + noise).toFixed(2);
+        }
+        return path;
+      }
+
+      function updateReception() {
+        const value = Number(receptionFrequency.value);
+        const difference = Math.abs(value - receptionTarget);
+        const aligned = difference <= 2;
+        receptionReference.setAttribute("d", receptionPath(2 + receptionTarget / 14, 0));
+        receptionWave.setAttribute("d", receptionPath(2 + (aligned ? receptionTarget : value) / 14, aligned ? 0 : difference / 50));
+        receptionKnob.style.transform = "rotate(" + (-135 + value * 2.7) + "deg)";
+        receptionFrequency.setAttribute("aria-valuetext", aligned ? "Signal aligné" :
+          "Fréquence trop " + (value < receptionTarget ? "basse" : "haute") + ", écart " + difference);
+        receptionLed.classList.toggle("is-aligned", aligned);
+        if (receptionFinishTimer !== null) window.clearTimeout(receptionFinishTimer);
+        receptionFinishTimer = null;
+        if (aligned) {
+          receptionFinishTimer = window.setTimeout(function () {
+            clearReception();
+            terminal.removeAttribute("aria-hidden");
+            input.disabled = false;
+            soundToggle.disabled = false;
+            crtToggle.disabled = false;
+            crtExitButton.disabled = false;
+            crtSoundButton.disabled = false;
+            document.getElementById("clear-button").disabled = false;
+            appendLine("Réception rétablie. Session reprise.", "success");
+            appendSpacer();
+            input.focus();
+          }, 1200);
+        }
+      }
+
+      function triggerReceptionEvent() {
+        if (!document.body.classList.contains("crt-view") ||
+            !consoleFrame.classList.contains("crt-mode") ||
+            !workstation.classList.contains("is-live") || poweringOff || crtTransitioning ||
+            activeGame || !crtTestPattern.hidden || crtPowerDisconnected || !crtPowerEvent.hidden ||
+            receptionActive || receptionTriggered) return false;
+        if (receptionTimer !== null) window.clearTimeout(receptionTimer);
+        receptionTimer = null;
+        receptionActive = true;
+        receptionTriggered = true;
+        receptionTarget = 25 + Math.floor(Math.random() * 51);
+        receptionFrequency.value = receptionTarget < 50 ? "100" : "0";
+        updateReception();
+        receptionModule.hidden = true;
+        receptionApproach.hidden = false;
+        receptionEvent.hidden = false;
+        workstation.classList.add("crt-interference");
+        terminal.setAttribute("aria-hidden", "true");
+        input.disabled = true;
+        soundToggle.disabled = true;
+        crtToggle.disabled = true;
+        crtExitButton.disabled = true;
+        crtSoundButton.disabled = true;
+        document.getElementById("clear-button").disabled = true;
+        if (soundEnabled) audioEngine.startWhiteNoise();
+        receptionApproach.focus();
+        return true;
+      }
+
+      function scheduleReceptionEvent() {
+        if (receptionTimer !== null) window.clearTimeout(receptionTimer);
+        receptionTimer = null;
+        if (!document.body.classList.contains("crt-view") || poweringOff || receptionTriggered) return;
+        receptionTimer = window.setTimeout(function () {
+          receptionTimer = null;
+          if (!document.body.classList.contains("crt-view") || poweringOff ||
+              !workstation.classList.contains("is-live")) return;
+          if (document.hidden || input.value.trim() || crtTransitioning || activeGame ||
+              !crtTestPattern.hidden || crtPowerDisconnected || !crtPowerEvent.hidden) {
+            scheduleReceptionEvent();
+            return;
+          }
+          triggerReceptionEvent();
+        }, 45000 + Math.random() * 75000);
+      }
+
+      receptionApproach.addEventListener("click", function () {
+        if (!receptionActive) return;
+        receptionEvent.classList.add("is-open");
+        receptionApproach.hidden = true;
+        receptionModule.hidden = false;
+        receptionFrequency.focus();
+      });
+      receptionFrequency.addEventListener("input", updateReception);
+      function turnReceptionKnob(event) {
+        const bounds = receptionFrequency.getBoundingClientRect();
+        const x = event.clientX - bounds.left - bounds.width / 2;
+        const y = event.clientY - bounds.top - bounds.height / 2;
+        if (Math.hypot(x, y) < 5) return;
+        const angle = Math.atan2(x, -y) * 180 / Math.PI;
+        receptionFrequency.value = String(Math.round((Math.max(-135, Math.min(135, angle)) + 135) / 2.7));
+        updateReception();
+      }
+      receptionFrequency.addEventListener("pointerdown", function (event) {
+        if (!event.isPrimary || event.button !== 0) return;
+        event.preventDefault();
+        receptionFrequency.focus();
+        receptionFrequency.setPointerCapture(event.pointerId);
+        turnReceptionKnob(event);
+      });
+      receptionFrequency.addEventListener("pointermove", function (event) {
+        if (receptionFrequency.hasPointerCapture(event.pointerId)) turnReceptionKnob(event);
+      });
 
       function updateCrtPowerCable() {
         const frameBounds = consoleFrame.getBoundingClientRect();
@@ -2670,7 +2813,7 @@
             !consoleFrame.classList.contains("crt-mode") ||
             !workstation.classList.contains("is-live") ||
             poweringOff || crtTransitioning || activeGame ||
-            !crtTestPattern.hidden || crtPowerDisconnected || crtPowerEventTriggered) {
+            !crtTestPattern.hidden || crtPowerDisconnected || receptionActive || crtPowerEventTriggered) {
           return false;
         }
 
@@ -2737,7 +2880,7 @@
           crtPowerEventTimer = null;
           if (!document.body.classList.contains("crt-view") ||
               poweringOff || !workstation.classList.contains("is-live")) return;
-          if (crtTransitioning || activeGame || !crtTestPattern.hidden) {
+          if (crtTransitioning || activeGame || receptionActive || !crtTestPattern.hidden) {
             scheduleCrtPowerEvent();
             return;
           }
@@ -2852,6 +2995,8 @@
 
       function resetSession(clearSavedData, freshDisk) {
         clearCrtPowerEventTimers();
+        clearReception();
+        receptionTriggered = false;
         if (archiveEventTimer !== null) window.clearTimeout(archiveEventTimer);
         archiveEventTimer = null;
         if (clearSavedData) {
@@ -2939,7 +3084,10 @@
               terminal.scrollTop = terminal.scrollHeight;
               input.focus();
               scheduleArchiveEvent(60000);
-              if (savedCrt) scheduleCrtPowerEvent();
+              if (savedCrt) {
+                scheduleCrtPowerEvent();
+                scheduleReceptionEvent();
+              }
             }, 600);
           }, 200);
         }
@@ -2967,6 +3115,7 @@
         if (poweringOff) return;
         poweringOff = true;
         clearCrtPowerEventTimers();
+        clearReception();
         if (archiveEventTimer !== null) window.clearTimeout(archiveEventTimer);
         archiveEventTimer = null;
         crtPowerDisconnected = false;
@@ -3030,7 +3179,7 @@
         input.value = "";
         updateCommandMirror();
         runCommand(value);
-        if (workstation.classList.contains("is-live")) input.focus();
+        if (workstation.classList.contains("is-live") && !receptionActive && !crtPowerDisconnected) input.focus();
       });
 
       document.addEventListener("keydown", function (event) {
@@ -3199,6 +3348,8 @@
       function applyCrtMode(enabled, keepBottom) {
         const wasEnabled = consoleFrame.classList.contains("crt-mode");
         if (!enabled) {
+          clearReception();
+          receptionTriggered = false;
           stopWhiteNoiseMode();
           hideTestPattern();
           if (crtPowerEventTimer !== null) window.clearTimeout(crtPowerEventTimer);
@@ -3215,6 +3366,8 @@
         if (enabled && !wasEnabled) {
           crtPowerEventTriggered = false;
           scheduleCrtPowerEvent();
+          receptionTriggered = false;
+          scheduleReceptionEvent();
         }
         if (enabled) {
           updateCommandMirror();
@@ -3227,7 +3380,7 @@
       }
 
       async function transitionCrtMode(requestedMode) {
-        if (crtTransitioning || poweringOff || crtPowerDisconnected) return;
+        if (crtTransitioning || poweringOff || crtPowerDisconnected || receptionActive) return;
         const enabled = typeof requestedMode === "boolean"
           ? requestedMode
           : crtToggle.getAttribute("aria-pressed") !== "true";

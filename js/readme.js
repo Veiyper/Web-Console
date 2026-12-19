@@ -17,6 +17,8 @@
     "",
     "En mode CRT, l'\u00e9cran peut se d\u00e9brancher une fois par session, hors des parties. Faites glisser la fiche vers la prise ou utilisez les fl\u00e8ches pour la d\u00e9placer : la session reprend apr\u00e8s le branchement. Si le son est activ\u00e9, des bruits accompagnent le d\u00e9branchement et le rebranchement ; selon vos d\u00e9couvertes, un autre son peut remplacer le premier jusqu'\u00e0 deux fois par sauvegarde. Les boutons du moniteur permettent aussi d'\u00e9teindre la machine ou de r\u00e9gler le son.",
     "",
+    "Des parasites peuvent aussi perturber la r\u00e9ception en mode CRT. Approchez du module \u00e9clair\u00e9 et tournez la molette, \u00e0 la souris ou avec les fl\u00e8ches, jusqu'\u00e0 faire correspondre les deux signaux.",
+    "",
     "## Utiliser le terminal",
     "",
     "Saisissez une commande et appuyez sur Entr\u00e9e. Utilisez des guillemets pour les arguments contenant des espaces : `echo \"bonjour la machine\"`.",

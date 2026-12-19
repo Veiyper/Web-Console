@@ -3,6 +3,7 @@
 
   function createAudioEngine(onUnavailable, onBlocked) {
     let audioContext = null;
+    let effectsGain = null;
     let whiteNoiseNodes = null;
     let archiveVoice = null;
 
@@ -14,6 +15,16 @@
           return false;
         }
         audioContext = new AudioContextClass();
+        effectsGain = audioContext.createGain();
+        effectsGain.gain.value = 4;
+        const limiter = audioContext.createDynamicsCompressor();
+        limiter.threshold.value = -6;
+        limiter.knee.value = 0;
+        limiter.ratio.value = 12;
+        limiter.attack.value = 0.003;
+        limiter.release.value = 0.15;
+        effectsGain.connect(limiter);
+        limiter.connect(audioContext.destination);
       }
       if (audioContext.state === "suspended") {
         audioContext.resume().catch(onBlocked);
@@ -42,7 +53,7 @@
       clickGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
       noise.connect(filter);
       filter.connect(clickGain);
-      clickGain.connect(audioContext.destination);
+      clickGain.connect(effectsGain);
       oscillator.type = "sine";
       oscillator.frequency.setValueAtTime(key === "Enter" ? 460 : 720 + Math.random() * 180, now);
       oscillator.frequency.exponentialRampToValueAtTime(key === "Enter" ? 180 : 330, now + duration);
@@ -50,7 +61,7 @@
       gain.gain.exponentialRampToValueAtTime(key === "Enter" ? 0.018 : 0.012, now + 0.003);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
       oscillator.connect(gain);
-      gain.connect(audioContext.destination);
+      gain.connect(effectsGain);
       noise.start(now);
       noise.stop(now + duration);
       oscillator.start(now);
@@ -85,7 +96,7 @@
       noiseGain.gain.value = 0.022;
       noise.connect(filter);
       filter.connect(noiseGain);
-      noiseGain.connect(audioContext.destination);
+      noiseGain.connect(effectsGain);
       click.type = "triangle";
       click.frequency.setValueAtTime(165, now);
       click.frequency.exponentialRampToValueAtTime(65, now + 0.08);
@@ -93,7 +104,7 @@
       clickGain.gain.exponentialRampToValueAtTime(0.024, now + 0.004);
       clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
       click.connect(clickGain);
-      clickGain.connect(audioContext.destination);
+      clickGain.connect(effectsGain);
       noise.start(now);
       noise.stop(now + duration);
       click.start(now);
@@ -123,7 +134,7 @@
       noiseGain.gain.value = 0.016;
       noise.connect(filter);
       filter.connect(noiseGain);
-      noiseGain.connect(audioContext.destination);
+      noiseGain.connect(effectsGain);
       click.type = "triangle";
       click.frequency.setValueAtTime(210, now);
       click.frequency.exponentialRampToValueAtTime(100, now + 0.09);
@@ -131,7 +142,7 @@
       clickGain.gain.exponentialRampToValueAtTime(0.02, now + 0.004);
       clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
       click.connect(clickGain);
-      clickGain.connect(audioContext.destination);
+      clickGain.connect(effectsGain);
       noise.start(now);
       noise.stop(now + duration);
       click.start(now);
@@ -152,7 +163,7 @@
       gain.gain.exponentialRampToValueAtTime(0.018, now + 0.05);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
       oscillator.connect(gain);
-      gain.connect(audioContext.destination);
+      gain.connect(effectsGain);
       oscillator.start(now);
       oscillator.stop(now + 0.41);
       playTone(520, now + 0.46, 0.12);
@@ -181,12 +192,12 @@
       noise.connect(highPass);
       highPass.connect(lowPass);
       lowPass.connect(gain);
-      gain.connect(audioContext.destination);
+      gain.connect(effectsGain);
       noise.start(startTime);
       noise.stop(startTime + duration);
     }
 
-    function startWhiteNoise() {
+    function startWhiteNoise(level) {
       if (whiteNoiseNodes) return true;
       if (!start()) return false;
       const buffer = audioContext.createBuffer(1, audioContext.sampleRate, audioContext.sampleRate);
@@ -197,12 +208,17 @@
       const gain = audioContext.createGain();
       source.buffer = buffer;
       source.loop = true;
-      gain.gain.value = 0.025;
+      gain.gain.value = level === undefined ? 0.025 : level;
       source.connect(gain);
-      gain.connect(audioContext.destination);
+      gain.connect(effectsGain);
       source.start();
       whiteNoiseNodes = { source: source, gain: gain };
       return true;
+    }
+
+    function setWhiteNoiseLevel(level) {
+      if (!whiteNoiseNodes) return;
+      whiteNoiseNodes.gain.gain.setTargetAtTime(level, audioContext.currentTime, 0.08);
     }
 
     function stopWhiteNoise() {
@@ -240,6 +256,35 @@
       voice.pause();
     }
 
+    function playReceptionSound(from, to, duration, volume) {
+      if (!start()) return;
+      const now = audioContext.currentTime;
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = "triangle";
+      oscillator.frequency.setValueAtTime(from, now);
+      oscillator.frequency.exponentialRampToValueAtTime(to, now + duration);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(volume, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      oscillator.connect(gain);
+      gain.connect(effectsGain);
+      oscillator.start(now);
+      oscillator.stop(now + duration);
+    }
+
+    function playReceptionApproach() {
+      playReceptionSound(170, 105, 0.12, 0.008);
+    }
+
+    function playReceptionTick() {
+      playReceptionSound(340, 140, 0.025, 0.005);
+    }
+
+    function playReceptionRestored() {
+      playReceptionSound(280, 420, 0.18, 0.009);
+    }
+
     function playTone(frequency, startTime, duration) {
       const oscillator = audioContext.createOscillator();
       const gain = audioContext.createGain();
@@ -249,7 +294,7 @@
       gain.gain.exponentialRampToValueAtTime(0.025, startTime + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
       oscillator.connect(gain);
-      gain.connect(audioContext.destination);
+      gain.connect(effectsGain);
       oscillator.start(startTime);
       oscillator.stop(startTime + duration);
     }
@@ -269,10 +314,14 @@
       playKeySound: playKeySound,
       playUnplugSound: playUnplugSound,
       playReconnectSound: playReconnectSound,
+      playReceptionApproach: playReceptionApproach,
+      playReceptionTick: playReceptionTick,
+      playReceptionRestored: playReceptionRestored,
       start: start,
       startArchiveVoice: startArchiveVoice,
       stopArchiveVoice: stopArchiveVoice,
       startWhiteNoise: startWhiteNoise,
+      setWhiteNoiseLevel: setWhiteNoiseLevel,
       stopWhiteNoise: stopWhiteNoise
     };
   }

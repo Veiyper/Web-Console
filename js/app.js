@@ -92,6 +92,8 @@
       let receptionTriggered = false;
       let receptionActive = false;
       let receptionTarget = 0;
+      let receptionPreviousFrequency = null;
+      let receptionLastTick = 0;
       let archiveEventTimer = null;
       let archiveDiscovered = false;
       let relayDiscovered = false;
@@ -122,6 +124,7 @@
           soundStatus.textContent = "AUDIO BLOQUÉ";
           audioEngine.stopArchiveVoice();
           stopWhiteNoiseMode();
+          if (receptionActive) audioEngine.stopWhiteNoise();
           appendLine("Audio interrompu : " + error.message, "error");
         }
       );
@@ -2650,8 +2653,18 @@
 
       function updateReception() {
         const value = Number(receptionFrequency.value);
+        if (receptionPreviousFrequency === value) return;
         const difference = Math.abs(value - receptionTarget);
         const aligned = difference <= 2;
+        if (soundEnabled && receptionPreviousFrequency !== null) {
+          audioEngine.setWhiteNoiseLevel(0.002 + 0.016 * Math.min(difference / 50, 1));
+          const now = window.performance.now();
+          if (now - receptionLastTick >= 80) {
+            audioEngine.playReceptionTick();
+            receptionLastTick = now;
+          }
+        }
+        receptionPreviousFrequency = value;
         receptionReference.setAttribute("d", receptionPath(2 + receptionTarget / 14, 0));
         receptionWave.setAttribute("d", receptionPath(2 + (aligned ? receptionTarget : value) / 14, aligned ? 0 : difference / 50));
         receptionKnob.style.transform = "rotate(" + (-135 + value * 2.7) + "deg)";
@@ -2663,6 +2676,7 @@
         if (aligned) {
           receptionFinishTimer = window.setTimeout(function () {
             clearReception();
+            if (soundEnabled) audioEngine.playReceptionRestored();
             terminal.removeAttribute("aria-hidden");
             input.disabled = false;
             soundToggle.disabled = false;
@@ -2689,6 +2703,8 @@
         receptionTriggered = true;
         receptionTarget = 25 + Math.floor(Math.random() * 51);
         receptionFrequency.value = receptionTarget < 50 ? "100" : "0";
+        receptionPreviousFrequency = null;
+        receptionLastTick = -80;
         updateReception();
         receptionModule.hidden = true;
         receptionApproach.hidden = false;
@@ -2701,7 +2717,8 @@
         crtExitButton.disabled = true;
         crtSoundButton.disabled = true;
         document.getElementById("clear-button").disabled = true;
-        if (soundEnabled) audioEngine.startWhiteNoise();
+        if (soundEnabled) audioEngine.startWhiteNoise(0.002 + 0.016 *
+          Math.min(Math.abs(Number(receptionFrequency.value) - receptionTarget) / 50, 1));
         receptionApproach.focus();
         return true;
       }
@@ -2728,6 +2745,7 @@
         receptionEvent.classList.add("is-open");
         receptionApproach.hidden = true;
         receptionModule.hidden = false;
+        if (soundEnabled) audioEngine.playReceptionApproach();
         receptionFrequency.focus();
       });
       receptionFrequency.addEventListener("input", updateReception);

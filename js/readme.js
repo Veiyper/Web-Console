@@ -123,7 +123,7 @@
     "",
     "`save status` affiche l'\u00e9tat et `save now` force l'enregistrement. La touche Tab propose les sous-commandes et leurs options. `save delete confirm` r\u00e9initialise la progression et les r\u00e9glages sans effacer les records ; `save delete game confirm` efface uniquement les records ; `save delete all confirm` efface explicitement l'ensemble. La r\u00e9initialisation de la progression rend \u00e0 nouveau disponibles les \u00e9v\u00e9nements limit\u00e9s de l'histoire. Si la sauvegarde est invalide ou inaccessible, le terminal signale l'erreur et ne la remplace pas automatiquement ; seule la suppression compl\u00e8te peut effacer une sauvegarde invalide.",
     "",
-    "Pour lancer les tests, d\u00e9marrez `python -m http.server 8000` \u00e0 la racine puis ouvrez `http://localhost:8000/tests/save.html`, `tests/virtual-disk.html`, `tests/game-answers.html` ou `tests/archive-audio.html`. Lancez-les s\u00e9par\u00e9ment, sans autre onglet Vesper sur la m\u00eame origine : ils utilisent temporairement le stockage local et restaurent ensuite la sauvegarde pr\u00e9c\u00e9dente.",
+    "Les tests sont conserv\u00e9s localement et ne sont pas inclus dans le d\u00e9p\u00f4t. Si vous disposez du dossier `tests`, d\u00e9marrez `python -m http.server 8000` \u00e0 la racine puis ouvrez `http://localhost:8000/tests/save.html`, `tests/virtual-disk.html`, `tests/game-answers.html` ou `tests/archive-audio.html`. Lancez-les s\u00e9par\u00e9ment, sans autre onglet Vesper sur la m\u00eame origine : ils utilisent temporairement le stockage local et restaurent ensuite la sauvegarde pr\u00e9c\u00e9dente.",
     "",
     "## Fichiers du projet",
     "",

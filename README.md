@@ -120,7 +120,7 @@ Les anciennes sauvegardes reçoivent les nouvelles archives sans écraser les fi
 
 `save status` affiche l'état et `save now` force l'enregistrement. La touche Tab propose les sous-commandes et leurs options. `save delete confirm` réinitialise la progression et les réglages sans effacer les records ; `save delete game confirm` efface uniquement les records ; `save delete all confirm` efface explicitement l'ensemble. La réinitialisation de la progression rend à nouveau disponibles les événements limités de l'histoire. Si la sauvegarde est invalide ou inaccessible, le terminal signale l'erreur et ne la remplace pas automatiquement ; seule la suppression complète peut effacer une sauvegarde invalide.
 
-Pour lancer les tests, démarrez `python -m http.server 8000` à la racine puis ouvrez `http://localhost:8000/tests/save.html`, `tests/virtual-disk.html`, `tests/game-answers.html` ou `tests/archive-audio.html`. Lancez-les séparément, sans autre onglet Vesper sur la même origine : ils utilisent temporairement le stockage local et restaurent ensuite la sauvegarde précédente.
+Les tests sont conservés localement et ne sont pas inclus dans le dépôt. Si vous disposez du dossier `tests`, démarrez `python -m http.server 8000` à la racine puis ouvrez `http://localhost:8000/tests/save.html`, `tests/virtual-disk.html`, `tests/game-answers.html` ou `tests/archive-audio.html`. Lancez-les séparément, sans autre onglet Vesper sur la même origine : ils utilisent temporairement le stockage local et restaurent ensuite la sauvegarde précédente.
 
 ## Fichiers du projet
 

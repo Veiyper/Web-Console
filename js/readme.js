@@ -9,6 +9,8 @@
     "",
     "Ouvrez `index.html` dans un navigateur moderne, puis cliquez sur le bouton d'alimentation de l'ordinateur. La vue se rapproche de l'\u00e9cran et le son d\u00e9marre apr\u00e8s ce clic.",
     "",
+    "Rarement, une erreur m\u00e9moire peut interrompre le d\u00e9marrage ou un red\u00e9marrage. Approchez de la trappe, d\u00e9vissez les deux vis, ouvrez-la et replacez la barrette, puis refermez-la, revissez les deux vis et rallumez l'ordinateur. L'interaction fonctionne aussi au clavier et respecte le r\u00e9glage sonore.",
+    "",
     "- `SON` : active ou coupe les effets sonores.",
     "- `CRT` : active ou quitte la vue cathodique.",
     "- `EFFACER` : efface l'affichage, sans toucher aux fichiers ni \u00e0 l'historique.",

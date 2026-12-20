@@ -6,6 +6,8 @@ Vesper simule un terminal rétro, ses fichiers et ses jeux dans le navigateur, s
 
 Ouvrez `index.html` dans un navigateur moderne, puis cliquez sur le bouton d'alimentation de l'ordinateur. La vue se rapproche de l'écran et le son démarre après ce clic.
 
+Rarement, une erreur mémoire peut interrompre le démarrage ou un redémarrage. Approchez de la trappe, dévissez les deux vis, ouvrez-la et replacez la barrette, puis refermez-la, revissez les deux vis et rallumez l'ordinateur. L'interaction fonctionne aussi au clavier et respecte le réglage sonore.
+
 - `SON` : active ou coupe les effets sonores.
 - `CRT` : active ou quitte la vue cathodique.
 - `EFFACER` : efface l'affichage, sans toucher aux fichiers ni à l'historique.

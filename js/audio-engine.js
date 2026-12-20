@@ -149,6 +149,33 @@
       click.stop(now + 0.11);
     }
 
+    function playMemoryLatch(delay) {
+      if (!start()) return;
+      const duration = 0.1;
+      const buffer = audioContext.createBuffer(1, Math.ceil(audioContext.sampleRate * duration), audioContext.sampleRate);
+      const samples = buffer.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) {
+        const time = i / audioContext.sampleRate;
+        const first = time < 0.016 ? Math.exp(-time * 180) : 0;
+        const secondAge = time - 0.055;
+        const second = secondAge >= 0 && secondAge < 0.016 ? Math.exp(-secondAge * 180) * 0.8 : 0;
+        samples[i] = (Math.random() * 2 - 1) * (first + second);
+      }
+      const noise = audioContext.createBufferSource();
+      const filter = audioContext.createBiquadFilter();
+      const gain = audioContext.createGain();
+      noise.buffer = buffer;
+      filter.type = "lowpass";
+      filter.frequency.value = 3200;
+      gain.gain.value = 0.055;
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(effectsGain);
+      const startTime = audioContext.currentTime + delay;
+      noise.start(startTime);
+      noise.stop(startTime + duration);
+    }
+
     function playBootSound() {
       if (!start()) return;
       playKeySound("Enter");
@@ -168,6 +195,14 @@
       oscillator.stop(now + 0.41);
       playTone(520, now + 0.46, 0.12);
       playTone(780, now + 0.65, 0.2);
+    }
+
+    function playBootError() {
+      if (!start()) return;
+      const now = audioContext.currentTime + 0.05;
+      [0, 0.3, 0.6].forEach(function (offset) {
+        playTone(660, now + offset, 0.18);
+      });
     }
 
     function playFanStart(startTime) {
@@ -311,9 +346,11 @@
     return {
       playEchoSequence: playEchoSequence,
       playBootSound: playBootSound,
+      playBootError: playBootError,
       playKeySound: playKeySound,
       playUnplugSound: playUnplugSound,
       playReconnectSound: playReconnectSound,
+      playMemoryLatch: playMemoryLatch,
       playReceptionApproach: playReceptionApproach,
       playReceptionTick: playReceptionTick,
       playReceptionRestored: playReceptionRestored,

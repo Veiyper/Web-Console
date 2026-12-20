@@ -33,8 +33,33 @@
             <path d="M7.05 5.85a8.25 8.25 0 1 0 9.9 0"></path>
           </svg>
         </button>
+        <button class="boot-hatch-approach" id="boot-hatch-approach" type="button" disabled aria-label="Approcher de la trappe mémoire">ESPACE MÉMOIRE</button>
       </div>
     </div>
+    <section class="boot-repair" id="boot-repair" hidden aria-label="Trappe mémoire">
+      <div class="boot-repair-heading"><span>VESPER / UNITÉ CENTRALE</span><span>MEMORY ACCESS</span></div>
+      <div class="boot-repair-bay">
+        <div class="boot-memory-board" aria-hidden="true">
+          <span class="boot-board-label">SYSTEM BOARD / 04</span>
+          <span class="boot-board-components"><i></i><i></i><i></i></span>
+        </div>
+        <div class="boot-memory-slot" aria-hidden="true"></div>
+        <span class="boot-memory-latch boot-memory-latch-left" aria-hidden="true"></span>
+        <span class="boot-memory-latch boot-memory-latch-right" aria-hidden="true"></span>
+        <button class="boot-memory" id="boot-memory" type="button" disabled aria-label="Enfoncer la barrette mémoire">
+          <span class="boot-memory-label">VESPER / RAM 640K</span>
+          <span class="boot-memory-chips" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="boot-memory-contacts" aria-hidden="true"></span>
+        </button>
+        <div class="boot-hatch-cover">
+          <button class="boot-hatch" id="boot-hatch" type="button" disabled aria-expanded="false">ESPACE MÉMOIRE <span>OUVRIR</span></button>
+          <button class="boot-hatch-screw boot-hatch-screw-left" type="button" disabled aria-label="Dévisser la vis gauche"></button>
+          <button class="boot-hatch-screw boot-hatch-screw-right" type="button" disabled aria-label="Dévisser la vis droite"></button>
+        </div>
+      </div>
+      <p class="boot-repair-hint" id="boot-repair-hint" role="status" aria-live="polite">Dévissez les deux vis pour ouvrir la trappe.</p>
+      <button class="boot-repair-close" id="boot-repair-close" type="button" disabled>Refermer et revenir</button>
+    </section>
   </section>
 
   <aside class="crt-power-event" id="crt-power-event" hidden aria-hidden="true">

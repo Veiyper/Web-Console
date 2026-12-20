@@ -50,6 +50,13 @@
       const bootScreen = document.getElementById("boot-screen");
       const bootButton = document.getElementById("boot-button");
       const bootLog = document.getElementById("boot-log");
+      const bootHatchApproach = document.getElementById("boot-hatch-approach");
+      const bootRepair = document.getElementById("boot-repair");
+      const bootHatch = document.getElementById("boot-hatch");
+      const bootHatchScrews = Array.from(document.querySelectorAll(".boot-hatch-screw"));
+      const bootMemory = document.getElementById("boot-memory");
+      const bootRepairHint = document.getElementById("boot-repair-hint");
+      const bootRepairClose = document.getElementById("boot-repair-close");
       const soundStatus = document.getElementById("sound-status");
       const clock = document.getElementById("clock");
       let virtualDisk = createVirtualDisk();
@@ -60,6 +67,7 @@
       let currentPath = [];
       let previousPath = [];
       let bootTime = Date.now();
+      let bootRepairReady = false;
       let soundEnabled = false;
       let terminalColor = "défaut";
       const terminalColors = {
@@ -1002,6 +1010,11 @@
           else if (!consoleFrame.classList.contains("crt-mode")) appendLine("La réception nécessite le mode CRT.", "error");
           else if (receptionTriggered) appendLine("Le récepteur a déjà été réglé pour cette session CRT.", "info");
           else if (!triggerReceptionEvent()) appendLine("Le récepteur ne peut pas être réglé maintenant.", "error");
+        } else if (command === "ramfault") {
+          if (expanded.length) appendLine("Utilisation : ramfault", "error");
+          else if (activeGame || crtTransitioning || crtPowerDisconnected || receptionActive || !crtTestPattern.hidden || poweringOff) {
+            appendLine("Le diagnostic mémoire ne peut pas être lancé maintenant.", "error");
+          } else reboot(true);
         } else if (handler) handler(expanded);
         else {
           const programPath = command.indexOf("/") === -1
@@ -1016,7 +1029,7 @@
           output.appendChild(fixedBoardGame.board);
           scrollToBottom();
         }
-        if (command !== "save" && command !== "reboot" && command !== "exit") saveProgress();
+        if (command !== "save" && command !== "reboot" && command !== "ramfault" && command !== "exit") saveProgress();
       }
 
       function launchProgram(node, args) {
@@ -3191,7 +3204,6 @@
       }
 
       function playBootSequence() {
-        setSound(savedSound);
         if (savedCrt) applyCrtMode(true, true);
         if (soundEnabled) audioEngine.playBootSound();
         const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 70 : 340;
@@ -3229,7 +3241,120 @@
         showNextMessage();
       }
 
-      function reboot() {
+      function beginBoot(forceMemoryFault) {
+        setSound(savedSound);
+        if (!bootRepairReady && (forceMemoryFault || Math.random() < 0.1)) {
+          bootScreen.classList.add("boot-fault");
+          ["VESPER BIOS 4.27 .............. ERREUR", "MÉMOIRE NON DÉTECTÉE", "Vérifiez la trappe mémoire."].forEach(function (message) {
+            const line = document.createElement("div");
+            line.className = "boot-line";
+            line.textContent = message;
+            bootLog.appendChild(line);
+          });
+          if (soundEnabled) audioEngine.playBootError();
+          bootHatchApproach.disabled = false;
+          window.requestAnimationFrame(function () { bootHatchApproach.focus(); });
+          return;
+        }
+        bootRepairReady = false;
+        bootScreen.classList.remove("boot-fault");
+        playBootSequence();
+      }
+
+      bootHatchApproach.addEventListener("click", function () {
+        bootHatchApproach.disabled = true;
+        bootRepair.hidden = false;
+        bootHatch.disabled = true;
+        if (soundEnabled) audioEngine.playReceptionApproach();
+        window.requestAnimationFrame(function () {
+          bootScreen.classList.add("is-approaching");
+          const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 850;
+          window.setTimeout(function () {
+            bootHatchScrews.forEach(function (screw) { screw.disabled = false; });
+            bootHatchScrews[0].focus();
+          }, delay);
+        });
+      });
+
+      bootHatchScrews.forEach(function (screw, index) {
+        screw.addEventListener("click", function () {
+          const loose = screw.classList.toggle("is-loose");
+          screw.setAttribute("aria-label", (loose ? "Revisser" : "Dévisser") + " la vis " + (index === 0 ? "gauche" : "droite"));
+          const allLoose = bootHatchScrews.every(function (item) { return item.classList.contains("is-loose"); });
+          const allTight = bootHatchScrews.every(function (item) { return !item.classList.contains("is-loose"); });
+          if (bootRepair.classList.contains("is-seated")) {
+            bootRepairClose.disabled = !allTight;
+            bootRepairHint.textContent = allTight
+              ? "Trappe fixée. Vous pouvez revenir à l'ordinateur."
+              : "Revissez les deux vis pour fixer la trappe.";
+            if (allTight) bootRepairClose.focus();
+          } else {
+            bootHatch.disabled = !allLoose;
+            bootRepairHint.textContent = allLoose
+              ? "Les deux vis sont desserrées. Ouvrez la trappe pour vérifier la mémoire."
+              : "Dévissez les deux vis pour ouvrir la trappe.";
+            if (allLoose) bootHatch.focus();
+          }
+          if (soundEnabled) audioEngine.playReceptionTick();
+        });
+      });
+
+      bootHatch.addEventListener("click", function () {
+        bootHatch.disabled = true;
+        bootHatchScrews.forEach(function (screw) { screw.disabled = true; });
+        bootHatch.setAttribute("aria-expanded", "true");
+        bootRepair.classList.add("is-open");
+        bootMemory.disabled = false;
+        bootRepairHint.textContent = "Enfoncez la barrette mémoire dans son connecteur.";
+        if (soundEnabled) audioEngine.playReceptionTick();
+        bootMemory.focus();
+      });
+
+      bootMemory.addEventListener("click", function () {
+        bootMemory.disabled = true;
+        bootRepair.classList.add("is-seated");
+        bootRepairHint.textContent = "Barrette en place, attaches verrouillées. Refermez la trappe.";
+        bootRepairClose.textContent = "Refermer la trappe";
+        bootRepairClose.disabled = false;
+        if (soundEnabled) audioEngine.playMemoryLatch(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 0.35);
+        bootRepairClose.focus();
+      });
+
+      bootRepairClose.addEventListener("click", function () {
+        bootRepairClose.disabled = true;
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (bootRepair.classList.contains("is-open")) {
+          bootHatch.setAttribute("aria-expanded", "false");
+          bootRepair.classList.remove("is-open");
+          bootRepairHint.textContent = "Revissez les deux vis pour fixer la trappe.";
+          bootRepairClose.textContent = "Revenir à l'ordinateur";
+          if (soundEnabled) audioEngine.playReceptionTick();
+          window.setTimeout(function () {
+            bootHatchScrews.forEach(function (screw) { screw.disabled = false; });
+            bootHatchScrews[0].focus();
+          }, reduced ? 0 : 550);
+          return;
+        }
+        bootScreen.classList.remove("is-approaching");
+        window.setTimeout(function () {
+          bootRepair.hidden = true;
+          bootRepair.classList.remove("is-seated");
+          bootHatchScrews.forEach(function (screw) { screw.disabled = true; });
+          bootRepairClose.textContent = "Refermer et revenir";
+          bootRepairHint.textContent = "Dévissez les deux vis pour ouvrir la trappe.";
+          bootRepairReady = true;
+          bootLog.replaceChildren();
+          const line = document.createElement("div");
+          line.className = "boot-line";
+          line.textContent = "MÉMOIRE REPLACÉE — RELANCEZ LA MACHINE";
+          bootLog.appendChild(line);
+          bootButton.disabled = false;
+          spaceAutomaticEvents();
+          bootButton.focus();
+        }, reduced ? 0 : 850);
+      });
+
+      function reboot(forceMemoryFault) {
         workstation.hidden = true;
         resetSession();
         input.blur();
@@ -3241,7 +3366,7 @@
         bootScreen.classList.add("booting", "is-dismissed");
         window.requestAnimationFrame(function () {
           bootScreen.classList.remove("is-dismissed");
-          playBootSequence();
+          beginBoot(forceMemoryFault);
         });
       }
 
@@ -3287,7 +3412,7 @@
           bootScreen.classList.add("is-dismissed");
           window.requestAnimationFrame(function () {
             bootScreen.classList.remove("is-dismissed");
-            bootButton.focus();
+            if (!bootButton.disabled) bootButton.focus();
           });
         };
         const shutdownDelay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : crtWasActive ? 320 : 560;
@@ -3302,7 +3427,7 @@
         bootScreen.classList.remove("is-dismissed");
         bootScreen.classList.add("booting");
         bootLog.replaceChildren();
-        playBootSequence();
+        beginBoot();
       }
 
       bootButton.addEventListener("click", startBootSequence);

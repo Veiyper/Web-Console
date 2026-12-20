@@ -56,17 +56,25 @@
     .reception-scene {
       position: absolute;
       inset: 0;
-      background: radial-gradient(ellipse 170px 210px at calc(100% - clamp(95px, calc(50vw - 500px), 565px)) 38%, rgba(115, 82, 44, .1), rgba(64, 51, 30, .035) 45%, transparent 85%);
-      transition: background .8s ease;
     }
-    .reception-scene::before,
-    .reception-scene::after {
+    .reception-light {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      transform-origin: 0 0;
+    }
+    .reception-light-far {
+      background: radial-gradient(ellipse 170px 210px at calc(100% - clamp(95px, calc(50vw - 500px), 565px)) 38%, rgba(115, 82, 44, .1), rgba(64, 51, 30, .035) 45%, transparent 85%);
+    }
+    .reception-light::before,
+    .reception-light::after {
       position: absolute;
       z-index: 0;
       pointer-events: none;
       content: "";
     }
-    .reception-scene::before {
+    .reception-light-far::before {
       top: calc(35% - 60px);
       right: calc(clamp(12px, calc(50vw - 585px), 480px) - 30px);
       width: 220px;
@@ -74,7 +82,7 @@
       background: radial-gradient(ellipse at 50% 2%, rgba(215, 165, 95, .15), rgba(156, 112, 59, .055) 38%, transparent 75%);
       filter: blur(13px);
     }
-    .reception-scene::after {
+    .reception-light-far::after {
       top: calc(35% - 51px);
       right: calc(clamp(12px, calc(50vw - 585px), 480px) + 71px);
       width: 18px;
@@ -84,11 +92,14 @@
       box-shadow: 0 0 13px 5px rgba(205, 152, 82, .13);
       filter: blur(2px);
     }
-    .reception-event.is-open .reception-scene {
+    .reception-light-near {
       background: radial-gradient(ellipse at 50% 26%, #17140e 0, #080907 42%, #000 85%);
-      pointer-events: auto;
+      opacity: 0;
     }
-    .reception-event.is-open .reception-scene::before {
+    .reception-event.is-open .reception-scene { pointer-events: auto; }
+    .reception-event.is-open .reception-light-far { opacity: 0; }
+    .reception-event.is-open .reception-light-near { opacity: 1; }
+    .reception-light-near::before {
       top: calc(52% - 335px);
       right: calc(50% - 360px);
       width: 720px;
@@ -96,7 +107,7 @@
       background: radial-gradient(ellipse at 50% 0, rgba(220, 167, 95, .13), rgba(146, 104, 57, .045) 40%, transparent 75%);
       filter: blur(26px);
     }
-    .reception-event.is-open .reception-scene::after {
+    .reception-light-near::after {
       top: calc(52% - 321px);
       right: calc(50% - 18px);
       width: 36px;
@@ -189,7 +200,6 @@
       border: 8px solid #121712;
       border-radius: 5px;
       box-shadow: 0 5px 0 #0c100d, 0 12px 0 #050705, 0 28px 65px #000, inset 0 1px rgba(200, 178, 136, .33), inset 0 -12px 24px #070907, 0 0 80px rgba(154, 119, 68, .045);
-      animation: reception-arrive .8s cubic-bezier(.16,.76,.25,1) both;
     }
     .reception-heading { display: flex; justify-content: space-between; margin-bottom: 16px; color: #8c8871; font-size: 11px; letter-spacing: .14em; }
     .reception-displays { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -247,10 +257,19 @@
     .workstation.crt-view.crt-interference .frame {
       transform: translateX(var(--crt-power-shift)) rotateX(3.5deg) rotateY(-6deg);
     }
+    .workstation.crt-view.crt-interference.reception-close .frame {
+      transform: translateX(calc(-100vw - 600px)) rotateX(3.5deg) rotateY(-6deg);
+    }
+    .workstation.crt-view.crt-interference.reception-close {
+      --crt-floor-shift: calc(-100vw - 600px);
+    }
+    .workstation.crt-view.crt-interference.reception-returning {
+      --crt-power-shift: 0px;
+    }
+    .workstation.crt-view.reception-moving .frame { transition: none; }
     @keyframes reception-distortion { 0% { filter: brightness(.8); transform: translateX(-2px); } 50% { filter: brightness(1.2) blur(.45px); transform: translateX(3px); } 100% { transform: translateX(0); } }
-    @keyframes reception-arrive { from { opacity: 0; transform: translate(-50%, -45%) scale(.55); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
     @media (prefers-reduced-motion: reduce) {
-      .crt-interference .terminal, .reception-module { animation: none; }
+      .crt-interference .terminal { animation: none; }
       .workstation.crt-view.crt-interference .frame { transition: none; }
     }
 
@@ -986,7 +1005,7 @@
       left: 50%;
       width: min(1092px, calc(100% - 68px));
       aspect-ratio: 4.3 / 1;
-      transform: translateX(calc(-50% + var(--crt-power-shift, 0px))) perspective(240px) rotateX(38deg);
+      transform: translateX(calc(-50% + var(--crt-floor-shift, var(--crt-power-shift, 0px)))) perspective(240px) rotateX(38deg);
       transform-origin: center top;
       background:
         radial-gradient(ellipse at 50% 5%, rgba(190, 228, 255, .32), rgba(108, 183, 244, .22) 24%, rgba(53, 128, 198, .11) 50%, rgba(19, 62, 105, .035) 74%, transparent 100%),

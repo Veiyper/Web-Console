@@ -40,6 +40,8 @@
       const receptionEvent = document.getElementById("reception-event");
       const receptionApproach = document.getElementById("reception-approach");
       const receptionModule = document.getElementById("reception-module");
+      const receptionLightFar = document.getElementById("reception-light-far");
+      const receptionLightNear = document.getElementById("reception-light-near");
       const receptionFrequency = document.getElementById("reception-frequency");
       const receptionReference = document.getElementById("reception-reference");
       const receptionWave = document.getElementById("reception-wave");
@@ -89,14 +91,20 @@
       let crtPowerEventTriggered = false;
       let receptionTimer = null;
       let receptionFinishTimer = null;
+      let receptionAnimations = [];
+      let receptionMotionVersion = 0;
+      let receptionMoving = false;
       let receptionTriggered = false;
       let receptionActive = false;
       let receptionTarget = 0;
       let receptionPreviousFrequency = null;
       let receptionLastTick = 0;
       let archiveEventTimer = null;
+      const automaticEventSpacing = 120000;
+      let nextAutomaticEventAt = 0;
       let archiveDiscovered = false;
       let relayDiscovered = false;
+      let frequenciesDiscovered = false;
       let archiveVoiceCount = 0;
       const saveKey = "vesper.save.v1";
       let saveBlocked = false;
@@ -229,6 +237,7 @@
               saved.storyVersion !== 3 && saved.storyVersion !== 4) ||
               typeof saved.archiveDiscovered !== "boolean" ||
               (saved.relayDiscovered !== undefined && typeof saved.relayDiscovered !== "boolean") ||
+              (saved.frequenciesDiscovered !== undefined && typeof saved.frequenciesDiscovered !== "boolean") ||
               typeof saved.sound !== "boolean" || typeof saved.crt !== "boolean" || typeof saved.color !== "string" ||
               (saved.archiveVoiceCount !== undefined && (!Number.isInteger(saved.archiveVoiceCount) ||
                 saved.archiveVoiceCount < 0 || saved.archiveVoiceCount > 2)) ||
@@ -251,6 +260,8 @@
           relayDiscovered = saved.relayDiscovered === undefined
             ? Boolean(disk.children[".relais"] && disk.children[".relais"].revealed)
             : saved.relayDiscovered;
+          frequenciesDiscovered = saved.frequenciesDiscovered === undefined
+            ? relayDiscovered : saved.frequenciesDiscovered;
           archiveVoiceCount = saved.archiveVoiceCount === undefined ? 0 : saved.archiveVoiceCount;
           savedSound = saved.sound;
           savedCrt = saved.crt;
@@ -272,6 +283,7 @@
         try {
           localStorage.setItem(saveKey, JSON.stringify({
             version: 1, storyVersion: 4, disk: virtualDisk, archiveDiscovered: archiveDiscovered, relayDiscovered: relayDiscovered,
+            frequenciesDiscovered: frequenciesDiscovered,
             archiveVoiceCount: archiveVoiceCount,
             sound: savedSound, crt: savedCrt,
             color: terminalColor, history: history, scores: scores
@@ -312,7 +324,8 @@
         return parts;
       }
 
-      function isLockedArchive(path) {
+      function isLockedStoryPath(path) {
+        if (path[0] === "docs" && path[1] === "frequences.txt" && !frequenciesDiscovered) return true;
         const name = path[0];
         const node = virtualDisk.children[name];
         if (!node || node.type !== "directory" || (!node.concealed && !node.revealed)) return false;
@@ -322,7 +335,7 @@
       }
 
       function getNode(path) {
-        if (isLockedArchive(path)) return null;
+        if (isLockedStoryPath(path)) return null;
         let node = virtualDisk;
         for (let i = 0; i < path.length; i++) {
           if (!node || node.type !== "directory") return null;
@@ -340,7 +353,8 @@
         return Object.keys(node.children)
           .filter(function (name) {
             const child = node.children[name];
-            return !(node === virtualDisk && isLockedArchive([name])) &&
+            return !(node === virtualDisk && isLockedStoryPath([name])) &&
+              !(node === virtualDisk.children.docs && isLockedStoryPath(["docs", name])) &&
               !child.concealed && (showHidden || child.revealed || name.charAt(0) !== ".");
           })
           .sort(function (a, b) { return a.localeCompare(b); });
@@ -777,6 +791,9 @@
           appendLine(name + ": programme binaire. Essayez de le lancer par son nom.", "error");
           return null;
         }
+        if (path.length === 2 && path[0] === ".relais" && path[1] === "05_releve.txt") {
+          frequenciesDiscovered = true;
+        }
         return node.content;
       }
 
@@ -824,7 +841,7 @@
         if (!node || node.type !== "directory") return;
         Object.keys(node.children).sort().forEach(function (name) {
           const childPath = path.concat(name);
-          if (node.children[name].concealed || isLockedArchive(childPath)) return;
+          if (node.children[name].concealed || isLockedStoryPath(childPath)) return;
           if (pattern.test(name)) results.push(formatPath(childPath));
           if (node.children[name].type === "directory") {
             collectFindResults(node.children[name], childPath, pattern, results);
@@ -834,7 +851,7 @@
 
       function writeVirtualFile(path, contents) {
         if (!path.length) return "Un nom de fichier est requis.";
-        if (isLockedArchive(path)) return "Chemin introuvable : " + formatPath(path);
+        if (isLockedStoryPath(path)) return "Chemin introuvable : " + formatPath(path);
         const parentInfo = getParent(path);
         const parent = getNode(parentInfo.path);
         if (!parent || parent.type !== "directory") {
@@ -849,7 +866,7 @@
 
       function removeVirtualPath(path, recursive) {
         if (!path.length) return "La racine ne peut pas être supprimée.";
-        if (isLockedArchive(path)) return "Chemin introuvable : " + formatPath(path);
+        if (isLockedStoryPath(path)) return "Chemin introuvable : " + formatPath(path);
         const parentInfo = getParent(path);
         const parent = getNode(parentInfo.path);
         const node = parent && parent.type === "directory" ? parent.children[parentInfo.name] : null;
@@ -1832,7 +1849,8 @@
             const freshDisk = createVirtualDisk();
             try {
               localStorage.setItem(saveKey, JSON.stringify({
-                version: 1, storyVersion: 4, disk: freshDisk, archiveDiscovered: false, relayDiscovered: false, archiveVoiceCount: 0,
+                version: 1, storyVersion: 4, disk: freshDisk, archiveDiscovered: false, relayDiscovered: false,
+                frequenciesDiscovered: false, archiveVoiceCount: 0,
                 sound: true, crt: false, color: "défaut", history: [], scores: scores
               }));
               saveErrorReported = false;
@@ -1993,7 +2011,7 @@
           if (!paths.length) { appendLine("Utilisation : mkdir [-p] DOSSIER", "error"); return; }
           paths.forEach(function (name) {
             const path = resolvePath(name);
-            if (isLockedArchive(path)) {
+            if (isLockedStoryPath(path)) {
               appendLine("mkdir: dossier parent introuvable : " + name, "error");
               return;
             }
@@ -2603,6 +2621,14 @@
         scheduleArchiveEvent(180000);
       }
 
+      function automaticEventDelay() {
+        return Math.max(0, nextAutomaticEventAt - window.performance.now());
+      }
+
+      function spaceAutomaticEvents() {
+        nextAutomaticEventAt = window.performance.now() + automaticEventSpacing;
+      }
+
       function scheduleArchiveEvent(delay) {
         if (archiveEventTimer !== null) window.clearTimeout(archiveEventTimer);
         archiveEventTimer = null;
@@ -2611,10 +2637,16 @@
           archiveEventTimer = null;
           if (archiveDiscovered || poweringOff || !workstation.classList.contains("is-live")) return;
           if (document.hidden || activeGame || input.value.trim() || !terminalWasAtBottom ||
-              crtTransitioning || crtPowerDisconnected || receptionActive || !crtTestPattern.hidden) {
+              crtTransitioning || crtPowerDisconnected || !crtPowerEvent.hidden || receptionActive || !crtTestPattern.hidden) {
             scheduleArchiveEvent(10000);
             return;
           }
+          const remaining = automaticEventDelay();
+          if (remaining > 0) {
+            scheduleArchiveEvent(remaining);
+            return;
+          }
+          if (document.body.classList.contains("crt-view")) spaceAutomaticEvents();
           playArchiveEvent();
           appendSpacer();
         }, delay);
@@ -2630,6 +2662,10 @@
       }
 
       function clearReception() {
+        receptionMotionVersion++;
+        receptionAnimations.forEach(function (animation) { animation.cancel(); });
+        receptionAnimations = [];
+        receptionMoving = false;
         if (receptionTimer !== null) window.clearTimeout(receptionTimer);
         if (receptionFinishTimer !== null) window.clearTimeout(receptionFinishTimer);
         receptionTimer = null;
@@ -2638,7 +2674,75 @@
         receptionActive = false;
         receptionEvent.hidden = true;
         receptionEvent.classList.remove("is-open");
-        workstation.classList.remove("crt-interference");
+        workstation.classList.remove("crt-interference", "reception-close", "reception-moving", "reception-returning");
+        receptionApproach.disabled = false;
+        receptionFrequency.disabled = false;
+      }
+
+      async function moveReceptionCamera(opening) {
+        if (receptionMoving || !receptionActive) return false;
+        receptionMoving = true;
+        const motionVersion = ++receptionMotionVersion;
+        receptionApproach.disabled = true;
+        receptionFrequency.disabled = true;
+        receptionApproach.hidden = false;
+        receptionModule.hidden = false;
+        if (!opening) receptionEvent.classList.remove("is-open");
+        const miniature = receptionApproach.querySelector(".reception-approach-device").getBoundingClientRect();
+        const module = receptionModule.getBoundingClientRect();
+        const dx = miniature.left + miniature.width / 2 - module.left - module.width / 2;
+        const dy = miniature.top + miniature.height / 2 - module.top - module.height / 2;
+        const scale = miniature.width / module.width;
+        const before = window.getComputedStyle(consoleFrame).transform;
+        const floorBefore = window.getComputedStyle(workstation, "::after").transform;
+        workstation.classList.add("reception-moving");
+        workstation.classList.toggle("reception-close", opening);
+        workstation.classList.toggle("reception-returning", !opening);
+        const after = window.getComputedStyle(consoleFrame).transform;
+        const floorAfter = window.getComputedStyle(workstation, "::after").transform;
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!reducedMotion && typeof consoleFrame.animate === "function") {
+          const options = { duration: 850, easing: "cubic-bezier(.45, 0, .2, 1)", fill: "both" };
+          const farModule = "translate(-50%, -50%) translate(" + dx + "px, " + dy + "px) scale(" + scale + ")";
+          const nearModule = "translate(-50%, -50%)";
+          const farMiniature = "translate(0, 0) scale(1)";
+          const nearMiniature = "translate(" + (-dx) + "px, " + (-dy) + "px) scale(" + (1 / scale) + ")";
+          const farX = miniature.left + miniature.width / 2;
+          const farY = miniature.top + miniature.height / 2;
+          const nearX = module.left + module.width / 2;
+          const nearY = module.top + module.height / 2;
+          const lightAtFar = "translate(" + (farX - nearX * scale) + "px, " + (farY - nearY * scale) + "px) scale(" + scale + ")";
+          const lightAtNear = "translate(" + (nearX - farX / scale) + "px, " + (nearY - farY / scale) + "px) scale(" + (1 / scale) + ")";
+          const lightAtRest = "translate(0, 0) scale(1)";
+          const frameAnimation = consoleFrame.animate([{ transform: before }, { transform: after }], options);
+          const floorAnimation = workstation.animate([{ transform: floorBefore }, { transform: floorAfter }],
+            { duration: options.duration, easing: options.easing, fill: options.fill, pseudoElement: "::after" });
+          const moduleAnimation = receptionModule.animate(opening
+            ? [{ transform: farModule, opacity: 0 }, { transform: nearModule, opacity: 1 }]
+            : [{ transform: nearModule, opacity: 1 }, { transform: farModule, opacity: 0 }], options);
+          const miniatureAnimation = receptionApproach.animate(opening
+            ? [{ transform: farMiniature, opacity: 1 }, { transform: nearMiniature, opacity: 0 }]
+            : [{ transform: nearMiniature, opacity: 0 }, { transform: farMiniature, opacity: 1 }], options);
+          const farLightAnimation = receptionLightFar.animate(opening
+            ? [{ transform: lightAtRest, opacity: 1 }, { transform: lightAtNear, opacity: 0 }]
+            : [{ transform: lightAtNear, opacity: 0 }, { transform: lightAtRest, opacity: 1 }], options);
+          const nearLightAnimation = receptionLightNear.animate(opening
+            ? [{ transform: lightAtFar, opacity: 0 }, { transform: lightAtRest, opacity: 1 }]
+            : [{ transform: lightAtRest, opacity: 1 }, { transform: lightAtFar, opacity: 0 }], options);
+          receptionAnimations = [frameAnimation, floorAnimation, moduleAnimation, miniatureAnimation, farLightAnimation, nearLightAnimation];
+          await Promise.allSettled(receptionAnimations.map(function (animation) { return animation.finished; }));
+          if (motionVersion !== receptionMotionVersion) return false;
+        }
+        receptionEvent.classList.toggle("is-open", opening);
+        receptionApproach.hidden = opening;
+        receptionModule.hidden = !opening;
+        receptionAnimations.forEach(function (animation) { animation.cancel(); });
+        receptionAnimations = [];
+        workstation.classList.remove("reception-moving");
+        receptionMoving = false;
+        receptionApproach.disabled = false;
+        receptionFrequency.disabled = false;
+        return true;
       }
 
       function receptionPath(frequency, distortion) {
@@ -2674,9 +2778,13 @@
         if (receptionFinishTimer !== null) window.clearTimeout(receptionFinishTimer);
         receptionFinishTimer = null;
         if (aligned) {
-          receptionFinishTimer = window.setTimeout(function () {
-            clearReception();
+          receptionFinishTimer = window.setTimeout(async function () {
+            receptionFinishTimer = null;
+            audioEngine.stopWhiteNoise();
             if (soundEnabled) audioEngine.playReceptionRestored();
+            if (!await moveReceptionCamera(false)) return;
+            clearReception();
+            spaceAutomaticEvents();
             terminal.removeAttribute("aria-hidden");
             input.disabled = false;
             soundToggle.disabled = false;
@@ -2723,7 +2831,7 @@
         return true;
       }
 
-      function scheduleReceptionEvent() {
+      function scheduleReceptionEvent(delay) {
         if (receptionTimer !== null) window.clearTimeout(receptionTimer);
         receptionTimer = null;
         if (!document.body.classList.contains("crt-view") || poweringOff || receptionTriggered) return;
@@ -2736,17 +2844,19 @@
             scheduleReceptionEvent();
             return;
           }
+          const remaining = automaticEventDelay();
+          if (remaining > 0) {
+            scheduleReceptionEvent(remaining);
+            return;
+          }
           triggerReceptionEvent();
-        }, 45000 + Math.random() * 75000);
+        }, delay === undefined ? 45000 + Math.random() * 75000 : delay);
       }
 
-      receptionApproach.addEventListener("click", function () {
-        if (!receptionActive) return;
-        receptionEvent.classList.add("is-open");
-        receptionApproach.hidden = true;
-        receptionModule.hidden = false;
+      receptionApproach.addEventListener("click", async function () {
+        if (!receptionActive || receptionMoving) return;
         if (soundEnabled) audioEngine.playReceptionApproach();
-        receptionFrequency.focus();
+        if (await moveReceptionCamera(true)) receptionFrequency.focus();
       });
       receptionFrequency.addEventListener("input", updateReception);
       function turnReceptionKnob(event) {
@@ -2887,13 +2997,12 @@
         return true;
       }
 
-      function scheduleCrtPowerEvent() {
+      function scheduleCrtPowerEvent(delay) {
         if (crtPowerEventTimer !== null) window.clearTimeout(crtPowerEventTimer);
         crtPowerEventTimer = null;
         if (!document.body.classList.contains("crt-view") ||
             poweringOff || crtPowerDisconnected || crtPowerEventTriggered) return;
 
-        const delay = 30000 + Math.random() * 60000;
         crtPowerEventTimer = window.setTimeout(function () {
           crtPowerEventTimer = null;
           if (!document.body.classList.contains("crt-view") ||
@@ -2902,9 +3011,14 @@
             scheduleCrtPowerEvent();
             return;
           }
+          const remaining = automaticEventDelay();
+          if (remaining > 0) {
+            scheduleCrtPowerEvent(remaining);
+            return;
+          }
 
           triggerCrtPowerEvent();
-        }, delay);
+        }, delay === undefined ? 30000 + Math.random() * 60000 : delay);
       }
 
       function tryReconnectCrtPower() {
@@ -2944,6 +3058,7 @@
 
       function finishCrtPowerReconnect() {
         crtPowerEvent.hidden = true;
+        spaceAutomaticEvents();
         crtPowerEvent.classList.remove("is-aligning-plug", "is-connected-preview");
         workstation.classList.remove("crt-power-outage");
         document.body.classList.remove("crt-power-outage");
@@ -3020,6 +3135,7 @@
         if (clearSavedData) {
           archiveDiscovered = false;
           relayDiscovered = false;
+          frequenciesDiscovered = false;
           archiveVoiceCount = 0;
           resetTerminalColor();
           virtualDisk = freshDisk || createVirtualDisk();

@@ -7,6 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <title>Console rétro — terminal système</title>
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/station.css?v=9">
 </head>
 <body>
   <section class="boot-screen" id="boot-screen" aria-label="Écran de démarrage">
@@ -339,9 +340,124 @@
     </main>
   </div>
 
+  <section class="station-explorer" id="station-explorer" hidden aria-hidden="true" aria-label="Exploration de la station Boréale">
+    <h1 class="station-sr-only" id="station-location" aria-live="polite">Salle du terminal</h1>
+    <p class="station-sr-only" id="station-atmosphere" aria-live="polite"></p>
+    <div class="station-stage" id="station-stage" data-room="office" tabindex="-1" aria-label="Vue de la salle du terminal">
+      <div class="station-volume" aria-hidden="true">
+        <div class="station-ceiling"></div>
+        <div class="station-left-wall"></div>
+        <div class="station-right-wall"></div>
+        <div class="station-back-wall"></div>
+        <div class="station-floor"></div>
+        <div class="station-ivy ivy-left"></div>
+        <div class="station-ivy ivy-right"></div>
+        <div class="station-ceiling-wires"></div>
+        <div class="station-surface-grain"></div>
+        <div class="station-light"></div>
+        <div class="station-wall-stain stain-one"></div>
+        <div class="station-wall-stain stain-two"></div>
+        <div class="station-cables"></div>
+        <div class="station-conduit conduit-left"></div>
+        <div class="station-conduit conduit-right"></div>
+        <div class="station-wall-fixtures" aria-hidden="true">
+          <div class="station-electrical-box"></div>
+          <div class="station-wall-vent"></div>
+        </div>
+        <div class="station-floor-cable"></div>
+        <div class="station-floor-crack"></div>
+        <div class="station-door-shape"></div>
+        <div class="station-side-door">
+          <div class="station-door-shape"></div>
+          <div class="station-door-sign station-sign-hall-office">POSTE RADIO <small>01</small></div>
+          <div class="station-door-sign station-sign-instruments-corridor">COULOIR <small>SECTEUR B</small></div>
+        </div>
+        <div class="station-door-sign station-sign-office-corridor">COULOIR <small>SECTEUR B</small></div>
+        <div class="station-door-sign station-sign-hall-instruments">MESURES <small>LAB. 02</small></div>
+        <div class="station-right-door">
+          <div class="station-missing-sign"></div>
+          <div class="station-dark-door-frame"><div class="station-dark-door"></div></div>
+        </div>
+        <div class="station-floor-debris"></div>
+        <div class="station-desk">
+          <div class="station-monitor">
+            <div class="station-monitor-glass"><span>VESPER<br>TTY-01</span></div>
+            <div class="station-monitor-trim">VESPER / DISPLAY 14<i></i></div>
+          </div>
+          <div class="station-computer"></div>
+          <div class="station-keyboard"></div>
+          <div class="station-desk-top"></div>
+          <div class="station-desk-front"></div>
+          <div class="station-desk-leg leg-left"></div>
+          <div class="station-desk-leg leg-right"></div>
+          <div class="station-paper"></div>
+          <div class="station-telephone" aria-hidden="true"><span></span></div>
+        </div>
+        <div class="station-workbench">
+          <div class="workbench-shadow"></div>
+          <div class="workbench-leg workbench-leg-left"></div>
+          <div class="workbench-leg workbench-leg-right"></div>
+          <div class="workbench-shelf"></div>
+          <div class="workbench-front"><span></span><i></i></div>
+          <div class="workbench-top"></div>
+          <div class="station-recorder">
+            <span class="recorder-speaker"></span>
+            <span class="recorder-cassette"><i></i><i></i></span>
+            <span class="recorder-controls"></span>
+          </div>
+          <div class="station-test-leads" aria-hidden="true"></div>
+        </div>
+        <div class="station-rack">
+          <div class="station-rack-unit rack-unit-top"><i></i><i></i><i></i></div>
+          <div class="station-rack-unit rack-unit-middle"><i></i><i></i><i></i><i></i></div>
+          <div class="station-rack-unit rack-unit-bottom"><i></i><i></i></div>
+        </div>
+        <div class="station-lamp"><span></span></div>
+        <div class="station-corridor-lamp lamp-two"><span></span></div>
+        <div class="station-corridor-lamp lamp-three"><span></span></div>
+        <div class="station-instrument-door"></div>
+      </div>
+      <div class="station-hotspots">
+        <button id="station-office-exit" class="station-hotspot" type="button" aria-label="Entrer dans le couloir"></button>
+        <button id="station-terminal-return" class="station-hotspot" type="button" aria-label="Revenir au terminal"></button>
+        <button id="station-hall-office" class="station-hotspot" type="button" aria-label="Entrer dans le poste radio"></button>
+        <button id="station-hall-instruments" class="station-hotspot" type="button" aria-label="Entrer dans la salle des mesures"></button>
+        <button id="station-hall-dark-door" class="station-hotspot" type="button" aria-label="Essayer la porte sans plaque"></button>
+        <button id="station-instruments-hall" class="station-hotspot" type="button" aria-label="Revenir dans le couloir"></button>
+        <button id="station-recorder-inspect" class="station-hotspot" type="button" aria-label="Examiner le dictaphone à cassette"></button>
+      </div>
+    </div>
+    <button class="station-return station-sr-only" id="station-return" type="button">Retourner au terminal</button>
+    <section class="station-tape-console" id="station-tape-console" hidden aria-labelledby="station-tape-title">
+      <div class="tape-heading">
+        <div><span class="station-kicker">STATION BORÉALE / ARCHIVES SONORES</span><strong id="station-tape-title">LECTEUR DE CASSETTE</strong></div>
+        <button id="station-tape-close" type="button" aria-label="Fermer le dictaphone">×</button>
+      </div>
+      <div class="tape-deck">
+        <div class="tape-cassette" aria-hidden="true">
+          <div class="cassette-label"><span>ENREGISTREMENT DE SURVEILLANCE</span><small>11 JAN 1988 / FACE A</small></div>
+          <div class="cassette-window"><i></i><i></i></div>
+        </div>
+        <div class="tape-deck-marking" aria-hidden="true"><span>MONO / 01</span><span>STATION BORÉALE</span></div>
+      </div>
+      <div class="tape-time"><label for="station-tape-position">POSITION SUR LA BANDE</label><span id="station-tape-time">23:41</span></div>
+      <input id="station-tape-position" type="range" min="41" max="52" value="41" aria-label="Position de lecture, de 23 h 41 à 23 h 52">
+      <div class="tape-scale" aria-hidden="true"><span>23:41</span><span>23:52</span></div>
+      <div class="tape-controls">
+        <button id="station-tape-back" type="button" aria-label="Reculer d'une minute"><span aria-hidden="true">◀</span> − 1 MIN</button>
+        <button id="station-tape-play" type="button"><span aria-hidden="true">▶</span> LIRE CE PASSAGE</button>
+        <button id="station-tape-forward" type="button" aria-label="Avancer d'une minute"><span aria-hidden="true">▶</span> + 1 MIN</button>
+      </div>
+      <div class="tape-notes">
+        <div class="tape-notes-heading">TRANSCRIPTION <span>DOCUMENT 01 / A</span></div>
+        <div id="station-tape-transcript" class="tape-transcript" aria-live="polite">La bande est arrêtée. Choisissez une minute, puis écoutez.</div>
+      </div>
+    </section>
+  </section>
+
   <script src="js/readme.js" defer></script>
   <script src="js/data.js" defer></script>
-  <script src="js/audio-engine.js" defer></script>
-  <script src="js/app.js" defer></script>
+  <script src="js/audio-engine.js?v=3" defer></script>
+  <script src="js/app.js?v=4" defer></script>
 </body>
 </html>

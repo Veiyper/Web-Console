@@ -34,6 +34,8 @@ Pour lire ce guide dans le terminal, saisissez `cat ~/readme.txt`.
 
 Vesper garde aussi quelques archives à découvrir. Certaines ne figurent pas dans les listes, même avec `-a`, tant qu'elles n'ont pas été découvertes ; certaines ne sont accessibles qu'après une découverte précédente. Les indices et les transcriptions restent accessibles sans le son.
 
+Après avoir découvert les archives `.sillage`, `.relais` et `.veille`, lisez `~/.veille/presence.txt`. La réaction de Vesper débloque la commande `explore` : entrez dans le couloir, puis rejoignez la salle des instruments pour consulter la cassette du dictaphone au repère 23:48. L'exploration repart de la salle du terminal ; les événements du dictaphone restent sauvegardés. Une ambiance et des bruits de portes accompagnent l'exploration si le son est activé. Les événements automatiques du terminal sont suspendus hors du terminal. Échap y revient directement ; cliquer sur le moniteur ramène à l'ordinateur, où son bouton reprend la session.
+
 ## Commandes
 
 ### Navigation
@@ -46,6 +48,7 @@ Vesper garde aussi quelques archives à découvrir. Certaines ne figurent pas da
 | `tree [-a] [CHEMIN]` | Affiche l'arborescence ; `-a` inclut les éléments cachés. |
 | `find [CHEMIN] -name MOTIF` | Recherche des noms ; `*` est accepté comme joker. |
 | `pushd DOSSIER` / `popd` | Mémorise le dossier actuel puis y revient. |
+| `explore` | Ouvre l'exploration de la station après la lecture du rapport de surveillance. |
 
 Les chemins commencent à `~` ; `.` désigne le dossier courant et `..` son parent.
 
@@ -128,11 +131,14 @@ Les anciennes sauvegardes reçoivent les nouvelles archives sans écraser les fi
 
 - `index.html` : structure de la page.
 - `css/styles.css` : styles de la console et du CRT.
+- `css/station.css` : décor plein écran, signalétique et interface du dictaphone.
 - `js/app.js` : commandes, interactions et jeux.
 - `js/data.js` : catalogue et disque virtuel.
 - `js/readme.js` : copie du guide pour le disque virtuel.
 - `js/audio-engine.js` : effets sonores.
 - `assets/favicon.svg` : icône du site.
+- `assets/station-grain.svg` : texture discrète des surfaces de la station.
+- `assets/station-ivy.svg` : lierre utilisé dans les salles de la station.
 - `assets/audio/` : enregistrements sonores.
 
 Après modification de ce guide, synchronisez sa copie avec `python scripts\sync_readme.py`. Ajoutez `--check` pour vérifier la synchronisation.

@@ -6,6 +6,7 @@
     let effectsGain = null;
     let whiteNoiseNodes = null;
     let archiveVoice = null;
+    let stationAmbience = null;
 
     function start() {
       if (!audioContext) {
@@ -264,6 +265,98 @@
       window.setTimeout(function () { nodes.source.stop(); }, 140);
     }
 
+    function startStationAmbience() {
+      if (stationAmbience) return;
+      if (!start()) return;
+      const buffer = audioContext.createBuffer(1, audioContext.sampleRate * 3, audioContext.sampleRate);
+      const samples = buffer.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * 0.25;
+      const noise = audioContext.createBufferSource();
+      const filter = audioContext.createBiquadFilter();
+      const hum = audioContext.createOscillator();
+      const humGain = audioContext.createGain();
+      const gain = audioContext.createGain();
+      noise.buffer = buffer;
+      noise.loop = true;
+      filter.type = "lowpass";
+      filter.frequency.value = 320;
+      hum.type = "sine";
+      hum.frequency.value = 52;
+      humGain.gain.value = 0.18;
+      gain.gain.setValueAtTime(0, audioContext.currentTime);
+      gain.gain.linearRampToValueAtTime(0.035, audioContext.currentTime + 1.5);
+      noise.connect(filter);
+      filter.connect(gain);
+      hum.connect(humGain);
+      humGain.connect(gain);
+      gain.connect(effectsGain);
+      noise.start();
+      hum.start();
+      stationAmbience = { noise: noise, hum: hum, gain: gain };
+    }
+
+    function stopStationAmbience() {
+      if (!stationAmbience) return;
+      const nodes = stationAmbience;
+      stationAmbience = null;
+      const now = audioContext.currentTime;
+      nodes.gain.gain.cancelScheduledValues(now);
+      nodes.gain.gain.setValueAtTime(nodes.gain.gain.value, now);
+      nodes.gain.gain.linearRampToValueAtTime(0, now + 0.2);
+      nodes.noise.stop(now + 0.21);
+      nodes.hum.stop(now + 0.21);
+    }
+
+    function playStationDoor(kind) {
+      if (!start()) return;
+      playMemoryLatch(0);
+      if (kind === "locked") return;
+
+      const now = audioContext.currentTime;
+      const duration = kind === "open" ? 0.86 : 1.16;
+      const buffer = audioContext.createBuffer(1, Math.ceil(audioContext.sampleRate * duration), audioContext.sampleRate);
+      const samples = buffer.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) {
+        const time = i / audioContext.sampleRate;
+        const progress = (time - 0.1) / 0.68;
+        const movement = progress > 0 && progress < 1
+          ? Math.sin(Math.PI * progress) * (0.35 + 0.65 * Math.pow(Math.sin(progress * 33), 2))
+          : 0;
+        const impactAge = time - 0.87;
+        const impact = kind !== "open" && impactAge >= 0 && impactAge < 0.12
+          ? Math.exp(-impactAge * 32) * 0.9 : 0;
+        samples[i] = (Math.random() * 2 - 1) * (movement * 0.45 + impact);
+      }
+      const source = audioContext.createBufferSource();
+      const filter = audioContext.createBiquadFilter();
+      const gain = audioContext.createGain();
+      source.buffer = buffer;
+      filter.type = "lowpass";
+      filter.frequency.value = 1200;
+      gain.gain.value = 0.035;
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(effectsGain);
+      source.start(now);
+      source.stop(now + duration);
+
+      if (kind !== "open") {
+        const impact = audioContext.createOscillator();
+        const impactGain = audioContext.createGain();
+        const impactTime = now + 0.87;
+        impact.type = "sine";
+        impact.frequency.setValueAtTime(105, impactTime);
+        impact.frequency.exponentialRampToValueAtTime(42, impactTime + 0.2);
+        impactGain.gain.setValueAtTime(0.0001, impactTime);
+        impactGain.gain.exponentialRampToValueAtTime(0.025, impactTime + 0.008);
+        impactGain.gain.exponentialRampToValueAtTime(0.0001, impactTime + 0.22);
+        impact.connect(impactGain);
+        impactGain.connect(effectsGain);
+        impact.start(impactTime);
+        impact.stop(impactTime + 0.23);
+      }
+    }
+
     function startArchiveVoice() {
       if (archiveVoice) return;
       const voice = new Audio("assets/audio/archive-voice.wav");
@@ -359,7 +452,10 @@
       stopArchiveVoice: stopArchiveVoice,
       startWhiteNoise: startWhiteNoise,
       setWhiteNoiseLevel: setWhiteNoiseLevel,
-      stopWhiteNoise: stopWhiteNoise
+      stopWhiteNoise: stopWhiteNoise,
+      startStationAmbience: startStationAmbience,
+      stopStationAmbience: stopStationAmbience,
+      playStationDoor: playStationDoor
     };
   }
 

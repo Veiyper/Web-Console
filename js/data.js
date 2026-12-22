@@ -199,7 +199,7 @@
       }, true),
       docs: directory({
         "manual.txt": file("MANUEL DU TERMINAL\n\nLe système accepte des commandes locales simulées.\nUtilisez help pour la liste complète.\nUtilisez man NOM pour consulter une commande."),
-        "commands.txt": file("Navigation : ls, cd, pwd, tree, find\nLecture : cat, less, head, tail, grep, wc, stat\nFichiers virtuels : touch, mkdir, rm, rmdir\nJeux : guess pour répondre : NOMBRE pour hotcold, LETTRE pour le pendu, MOT pour cipher, CASE pour le démineur, quatre numéros pour echoes. cipher.run accepte un niveau de 1 à 5; minesweeper.run, de 1 à 3. flag marque une case; tones joue les références; repeat rejoue la séquence; pong.run demande un niveau de 1 à 5.\nCafé : coffee sert une tasse sur le bureau; drink la retire."),
+        "commands.txt": file("Navigation : ls, cd, pwd, tree, find\nExploration : explore après lecture de ~/.veille/presence.txt\nLecture : cat, less, head, tail, grep, wc, stat\nFichiers virtuels : touch, mkdir, rm, rmdir\nJeux : guess pour répondre : NOMBRE pour hotcold, LETTRE pour le pendu, MOT pour cipher, CASE pour le démineur, quatre numéros pour echoes. cipher.run accepte un niveau de 1 à 5; minesweeper.run, de 1 à 3. flag marque une case; tones joue les références; repeat rejoue la séquence; pong.run demande un niveau de 1 à 5.\nCafé : coffee sert une tasse sur le bureau; drink la retire."),
         "logbook.txt": file("03:14 — Le ventilateur ralentit.\n03:15 — Aucun signal détecté.\n03:16 — Quelqu'un a laissé du café près du clavier.\n\nNote retrouvée : pour retrouver l'archive, prenez la première lettre de chaque réplique de la bande. Ajoutez un point au début : le dossier se trouve à la racine."),
         "frequences.txt": file([
           "RÉPERTOIRE DES LIAISONS — BORÉALE",
@@ -252,6 +252,7 @@
     ["tree", "dessine l'arborescence", "tree [-a] [CHEMIN]"],
     ["find", "recherche un nom dans l'arborescence", "find [CHEMIN] -name MOTIF"],
     ["cat", "affiche un ou plusieurs fichiers", "cat FICHIER..."],
+    ["explore", "quitte le terminal pour explorer la station", "explore"],
     ["less", "consulte un fichier dans le terminal", "less FICHIER"],
     ["head", "affiche le début d'un fichier", "head [-n N] FICHIER"],
     ["tail", "affiche la fin d'un fichier", "tail [-n N] FICHIER"],

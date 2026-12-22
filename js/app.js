@@ -57,6 +57,17 @@
       const bootMemory = document.getElementById("boot-memory");
       const bootRepairHint = document.getElementById("boot-repair-hint");
       const bootRepairClose = document.getElementById("boot-repair-close");
+      const stationExplorer = document.getElementById("station-explorer");
+      const stationReturn = document.getElementById("station-return");
+      const stationStage = document.getElementById("station-stage");
+      const stationLocation = document.getElementById("station-location");
+      const stationAtmosphere = document.getElementById("station-atmosphere");
+      const stationTapeConsole = document.getElementById("station-tape-console");
+      const stationTapeClose = document.getElementById("station-tape-close");
+      const stationTapePosition = document.getElementById("station-tape-position");
+      const stationTapeTime = document.getElementById("station-tape-time");
+      const stationTapePlay = document.getElementById("station-tape-play");
+      const stationTapeTranscript = document.getElementById("station-tape-transcript");
       const soundStatus = document.getElementById("sound-status");
       const clock = document.getElementById("clock");
       let virtualDisk = createVirtualDisk();
@@ -108,11 +119,24 @@
       let receptionPreviousFrequency = null;
       let receptionLastTick = 0;
       let archiveEventTimer = null;
+      let archiveEventAt = null;
+      let receptionEventAt = null;
+      let crtPowerEventAt = null;
+      let pausedAutomaticEvents = null;
+      let returningToComputer = false;
       const automaticEventSpacing = 120000;
       let nextAutomaticEventAt = 0;
       let archiveDiscovered = false;
       let relayDiscovered = false;
       let frequenciesDiscovered = false;
+      let stationUnlocked = false;
+      let stationRoom = "office";
+      let stationTapeHeard = false;
+      let stationDoorOpened = false;
+      let stationTransitioning = false;
+      let stationEntryTimer = null;
+      let stationMoveTimer = null;
+      let stationArrivalTimer = null;
       let archiveVoiceCount = 0;
       const saveKey = "vesper.save.v1";
       let saveBlocked = false;
@@ -139,6 +163,7 @@
           crtSoundButton.setAttribute("aria-pressed", "false");
           soundStatus.textContent = "AUDIO BLOQUÉ";
           audioEngine.stopArchiveVoice();
+          audioEngine.stopStationAmbience();
           stopWhiteNoiseMode();
           if (receptionActive) audioEngine.stopWhiteNoise();
           appendLine("Audio interrompu : " + error.message, "error");
@@ -242,10 +267,14 @@
           if (raw === null) return;
           const saved = JSON.parse(raw);
           if (!saved || saved.version !== 1 || (saved.storyVersion !== undefined && saved.storyVersion !== 2 &&
-              saved.storyVersion !== 3 && saved.storyVersion !== 4) ||
+              saved.storyVersion !== 3 && saved.storyVersion !== 4 && saved.storyVersion !== 5) ||
               typeof saved.archiveDiscovered !== "boolean" ||
               (saved.relayDiscovered !== undefined && typeof saved.relayDiscovered !== "boolean") ||
               (saved.frequenciesDiscovered !== undefined && typeof saved.frequenciesDiscovered !== "boolean") ||
+              (saved.stationUnlocked !== undefined && typeof saved.stationUnlocked !== "boolean") ||
+              (saved.stationTapeHeard !== undefined && typeof saved.stationTapeHeard !== "boolean") ||
+              (saved.stationDoorOpened !== undefined && typeof saved.stationDoorOpened !== "boolean") ||
+              (saved.stationRoom !== undefined && ["office", "hall", "instruments"].indexOf(saved.stationRoom) === -1) ||
               typeof saved.sound !== "boolean" || typeof saved.crt !== "boolean" || typeof saved.color !== "string" ||
               (saved.archiveVoiceCount !== undefined && (!Number.isInteger(saved.archiveVoiceCount) ||
                 saved.archiveVoiceCount < 0 || saved.archiveVoiceCount > 2)) ||
@@ -270,6 +299,10 @@
             : saved.relayDiscovered;
           frequenciesDiscovered = saved.frequenciesDiscovered === undefined
             ? relayDiscovered : saved.frequenciesDiscovered;
+          stationTapeHeard = saved.stationTapeHeard === true;
+          stationDoorOpened = saved.stationDoorOpened === true && stationTapeHeard;
+          stationUnlocked = saved.stationUnlocked === true || stationTapeHeard;
+          stationRoom = stationUnlocked && saved.stationRoom ? saved.stationRoom : "office";
           archiveVoiceCount = saved.archiveVoiceCount === undefined ? 0 : saved.archiveVoiceCount;
           savedSound = saved.sound;
           savedCrt = saved.crt;
@@ -290,8 +323,10 @@
         if (saveBlocked) return false;
         try {
           localStorage.setItem(saveKey, JSON.stringify({
-            version: 1, storyVersion: 4, disk: virtualDisk, archiveDiscovered: archiveDiscovered, relayDiscovered: relayDiscovered,
+            version: 1, storyVersion: 5, disk: virtualDisk, archiveDiscovered: archiveDiscovered, relayDiscovered: relayDiscovered,
             frequenciesDiscovered: frequenciesDiscovered,
+            stationUnlocked: stationUnlocked, stationRoom: stationRoom,
+            stationTapeHeard: stationTapeHeard, stationDoorOpened: stationDoorOpened,
             archiveVoiceCount: archiveVoiceCount,
             sound: savedSound, crt: savedCrt,
             color: terminalColor, history: history, scores: scores
@@ -303,6 +338,199 @@
           saveErrorReported = true;
           return false;
         }
+      }
+
+      function renderStationRoom() {
+        const rooms = {
+          office: {
+            title: "Salle du terminal",
+            atmosphere: "La console est encore alimentée. Une ampoule grisâtre tremble au plafond, révélant des murs humides et des câbles abandonnés."
+          },
+          hall: {
+            title: "Couloir intérieur",
+            atmosphere: "Le couloir s'étire entre des portes aux plaques ternies. L'une d'elles a perdu la sienne. L'enduit se décolle ; les ampoules grésillent."
+          },
+          instruments: {
+            title: "Salle des instruments",
+            atmosphere: "Des racks de mesure longent le mur. Sur l'établi repose un dictaphone à cassette. La bande est encore en place."
+          }
+        };
+        const room = rooms[stationRoom] || rooms.office;
+        stationStage.dataset.room = stationRoom;
+        stationStage.dataset.doorOpened = stationDoorOpened ? "true" : "false";
+        stationStage.setAttribute("aria-label", "Vue de " + room.title.toLowerCase());
+        stationStage.style.setProperty("--zoom-origin", "50% 52%");
+        stationLocation.textContent = room.title;
+        stationAtmosphere.textContent = stationRoom === "hall" && stationDoorOpened
+          ? "La porte sans plaque est entrouverte. Au fond de la pièce, une ampoule vient de s'éteindre."
+          : room.atmosphere;
+        stationTapeConsole.hidden = true;
+      }
+
+      function cancelStationAnimations() {
+        [stationEntryTimer, stationMoveTimer, stationArrivalTimer].forEach(function (timer) {
+          if (timer !== null) window.clearTimeout(timer);
+        });
+        stationEntryTimer = null;
+        stationMoveTimer = null;
+        stationArrivalTimer = null;
+        stationTransitioning = false;
+        stationExplorer.classList.remove("is-entering");
+        stationStage.classList.remove("is-zooming", "is-arriving");
+      }
+
+      function openStationExplorer() {
+        if (!stationUnlocked) {
+          appendLine("Je ne peux pas quitter le terminal. Il manque encore une pièce du relevé de surveillance.", "info");
+          return;
+        }
+        if (activeGame || crtTransitioning || crtPowerDisconnected || receptionActive || !crtTestPattern.hidden || whiteNoiseActive) {
+          appendLine("Terminez l'activité en cours avant d'explorer la station.", "info");
+          return;
+        }
+        cancelStationAnimations();
+        pauseAutomaticEvents();
+        stationRoom = "office";
+        saveProgress();
+        renderStationRoom();
+        stationExplorer.hidden = false;
+        stationExplorer.setAttribute("aria-hidden", "false");
+        document.body.classList.add("station-exploring");
+        if (soundEnabled && !document.hidden) audioEngine.startStationAmbience();
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          stationTransitioning = true;
+          stationExplorer.classList.add("is-entering");
+          stationEntryTimer = window.setTimeout(function () {
+            stationEntryTimer = null;
+            stationTransitioning = false;
+            stationExplorer.classList.remove("is-entering");
+          }, 3400);
+        }
+        stationStage.focus();
+      }
+
+      function closeStationExplorer(keepEventsPaused) {
+        if (!stationExplorer.hidden && soundEnabled && !document.hidden) {
+          audioEngine.playStationDoor("exit");
+        }
+        cancelStationAnimations();
+        stationExplorer.hidden = true;
+        stationExplorer.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("station-exploring");
+        stationTapeConsole.hidden = true;
+        audioEngine.stopStationAmbience();
+        if (keepEventsPaused !== true) resumeAutomaticEvents();
+        if (workstation.classList.contains("is-live") && !poweringOff) input.focus();
+      }
+
+      function returnToComputer() {
+        closeStationExplorer(true);
+        returningToComputer = true;
+        workstation.hidden = true;
+        workstation.classList.remove("is-live");
+        workstation.setAttribute("aria-hidden", "true");
+        bootScreen.hidden = false;
+        bootScreen.classList.remove("booting", "is-dismissed");
+        bootLog.replaceChildren();
+        bootButton.disabled = false;
+        bootButton.setAttribute("aria-label", "Reprendre la session");
+        bootButton.title = "Reprendre la session";
+        bootButton.focus();
+      }
+
+      function animateStationTransition(focus, updateScene, focusTarget) {
+        if (stationTransitioning) return;
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        stationTransitioning = true;
+        stationStage.style.setProperty("--zoom-origin", focus);
+        stationStage.classList.remove("is-arriving");
+        stationStage.classList.add("is-zooming");
+        stationMoveTimer = window.setTimeout(function () {
+          stationMoveTimer = null;
+          updateScene();
+          stationStage.classList.remove("is-zooming");
+          stationStage.classList.add("is-arriving");
+          stationArrivalTimer = window.setTimeout(function () {
+            stationArrivalTimer = null;
+            stationStage.classList.remove("is-arriving");
+            stationTransitioning = false;
+            if (focusTarget) document.getElementById(focusTarget).focus();
+          }, reducedMotion ? 0 : 820);
+        }, reducedMotion ? 0 : 820);
+      }
+
+      function moveStationRoom(room) {
+        if (stationTransitioning || ["office", "hall", "instruments"].indexOf(room) === -1 || room === stationRoom) return;
+        const origins = {
+          "office:hall": "50% 52%",
+          "hall:office": "26% 55%",
+          "hall:instruments": "50% 54%",
+          "instruments:hall": "29% 53%"
+        };
+        const focus = origins[stationRoom + ":" + room] || "50% 52%";
+        if (soundEnabled && !document.hidden) audioEngine.playStationDoor("passage");
+        const transition = stationRoom + ":" + room;
+        const focusTargets = {
+          "office:hall": "station-hall-office",
+          "hall:office": "station-terminal-return",
+          "hall:instruments": "station-instruments-hall",
+          "instruments:hall": "station-hall-instruments"
+        };
+        animateStationTransition(focus, function () {
+          stationRoom = room;
+          renderStationRoom();
+          saveProgress();
+        }, focusTargets[transition]);
+      }
+
+      function playStationTape() {
+        const minute = Number(stationTapePosition.value);
+        if (soundEnabled) audioEngine.playReceptionTick();
+        stationTapeTime.textContent = "23:" + String(minute).padStart(2, "0");
+        if (minute === 42) {
+          stationTapeTranscript.textContent =
+            "[souffle de bande]\nMOROZ : Deux présences dans le couloir ?\nVALE : Il n'y a que nous.";
+          return;
+        }
+        if (minute !== 48) {
+          stationTapeTranscript.textContent = "[souffle faible. Aucun échange intelligible.]";
+          return;
+        }
+        stationTapeTranscript.textContent =
+          "[un frottement contre le microphone]\n" +
+          "MOROZ : C’est le câble de l’enregistreur. Il a dû glisser contre ma manche.\n" +
+          "[silence]\n" +
+          "VALE : Elena… l’enregistreur est dans l’autre pièce.\n" +
+          "[la bande ralentit. Un déclic résonne dans le couloir.]";
+        if (!stationTapeHeard) {
+          stationTapeHeard = true;
+          if (soundEnabled) audioEngine.playMemoryLatch(0);
+          stationAtmosphere.textContent = "Le dictaphone s'arrête. Dans le couloir, une poignée vient de cliquer.";
+          appendLine("La bande s'arrête. Dans le couloir, une poignée vient de cliquer.", "info");
+          saveProgress();
+        }
+      }
+
+      function openUnmarkedStationDoor() {
+        if (stationTransitioning) return;
+        if (soundEnabled && !document.hidden && !stationDoorOpened) {
+          audioEngine.playStationDoor(stationTapeHeard ? "open" : "locked");
+        }
+        animateStationTransition("75% 55%", function () {
+          if (!stationTapeHeard) {
+            stationAtmosphere.textContent = "La porte sans plaque ne bouge pas. Sous le battant, le couloir est entièrement noir.";
+            return;
+          }
+          if (stationDoorOpened) {
+            stationAtmosphere.textContent = "La pièce derrière la porte est noire. Une ampoule s'éteint au fond, hors de portée.";
+            return;
+          }
+          stationDoorOpened = true;
+          stationStage.dataset.doorOpened = "true";
+          stationAtmosphere.textContent = "La porte s'ouvre sur une pièce noire. Au fond, une ampoule vient de s'éteindre.";
+          appendLine("La porte sans plaque s'entrouvre. Une ampoule s'éteint quelque part derrière elle.", "info");
+          saveProgress();
+        }, "station-hall-dark-door");
       }
 
       function updateRecord(game) {
@@ -815,6 +1043,11 @@
               return String(index + 1).padStart(3, " ") + "  " + line;
             }));
           } else appendLine(content);
+          if (path.length === 2 && path[0] === ".veille" && path[1] === "presence.txt" && !stationUnlocked) {
+            stationUnlocked = true;
+            appendLine("Je croyais que cette porte donnait sur un mur. Tapez « explore » ; je vais rester en ligne.", "info");
+            saveProgress();
+          }
           if (path.length === 2 && path[0] === "docs" && path[1] === "logbook.txt" && Math.random() < 0.1) {
             appendLine("C'est drôle. Je me souviens exactement de ce silence.", "info");
           }
@@ -903,9 +1136,11 @@
             return;
           }
           if (whiteNoiseActive) audioEngine.startWhiteNoise();
+          if (!stationExplorer.hidden && !document.hidden) audioEngine.startStationAmbience();
         } else {
           audioEngine.stopWhiteNoise();
           audioEngine.stopArchiveVoice();
+          audioEngine.stopStationAmbience();
         }
       }
 
@@ -1862,8 +2097,9 @@
             const freshDisk = createVirtualDisk();
             try {
               localStorage.setItem(saveKey, JSON.stringify({
-                version: 1, storyVersion: 4, disk: freshDisk, archiveDiscovered: false, relayDiscovered: false,
-                frequenciesDiscovered: false, archiveVoiceCount: 0,
+                version: 1, storyVersion: 5, disk: freshDisk, archiveDiscovered: false, relayDiscovered: false,
+                frequenciesDiscovered: false, stationUnlocked: false, stationRoom: "office",
+                stationTapeHeard: false, stationDoorOpened: false, archiveVoiceCount: 0,
                 sound: true, crt: false, color: "défaut", history: [], scores: scores
               }));
               saveErrorReported = false;
@@ -1901,6 +2137,10 @@
           } else {
             appendLine("Utilisation : save [status|now|delete confirm|delete game confirm|delete all confirm].", "info");
           }
+        },
+        explore: function (args) {
+          if (args.length) { appendLine("Utilisation : explore", "error"); return; }
+          openStationExplorer();
         },
         scores: function (args) {
           if (args.length) { appendLine("Utilisation : scores", "error"); return; }
@@ -2642,12 +2882,41 @@
         nextAutomaticEventAt = window.performance.now() + automaticEventSpacing;
       }
 
+      function pauseAutomaticEvents() {
+        if (pausedAutomaticEvents) return;
+        const now = window.performance.now();
+        pausedAutomaticEvents = {
+          archive: archiveEventTimer === null ? null : Math.max(0, archiveEventAt - now),
+          reception: receptionTimer === null ? null : Math.max(0, receptionEventAt - now),
+          power: crtPowerEventTimer === null ? null : Math.max(0, crtPowerEventAt - now),
+          spacing: Math.max(0, nextAutomaticEventAt - now)
+        };
+        if (archiveEventTimer !== null) window.clearTimeout(archiveEventTimer);
+        if (receptionTimer !== null) window.clearTimeout(receptionTimer);
+        if (crtPowerEventTimer !== null) window.clearTimeout(crtPowerEventTimer);
+        archiveEventTimer = null;
+        receptionTimer = null;
+        crtPowerEventTimer = null;
+      }
+
+      function resumeAutomaticEvents() {
+        if (!pausedAutomaticEvents) return;
+        const paused = pausedAutomaticEvents;
+        pausedAutomaticEvents = null;
+        nextAutomaticEventAt = window.performance.now() + paused.spacing;
+        if (paused.archive !== null) scheduleArchiveEvent(paused.archive);
+        if (paused.reception !== null) scheduleReceptionEvent(paused.reception);
+        if (paused.power !== null) scheduleCrtPowerEvent(paused.power);
+      }
+
       function scheduleArchiveEvent(delay) {
         if (archiveEventTimer !== null) window.clearTimeout(archiveEventTimer);
         archiveEventTimer = null;
-        if (archiveDiscovered || poweringOff) return;
+        if (archiveDiscovered || poweringOff || pausedAutomaticEvents) return;
+        archiveEventAt = window.performance.now() + delay;
         archiveEventTimer = window.setTimeout(function () {
           archiveEventTimer = null;
+          archiveEventAt = null;
           if (archiveDiscovered || poweringOff || !workstation.classList.contains("is-live")) return;
           if (document.hidden || activeGame || input.value.trim() || !terminalWasAtBottom ||
               crtTransitioning || crtPowerDisconnected || !crtPowerEvent.hidden || receptionActive || !crtTestPattern.hidden) {
@@ -2817,7 +3086,7 @@
             !consoleFrame.classList.contains("crt-mode") ||
             !workstation.classList.contains("is-live") || poweringOff || crtTransitioning ||
             activeGame || !crtTestPattern.hidden || crtPowerDisconnected || !crtPowerEvent.hidden ||
-            receptionActive || receptionTriggered) return false;
+            receptionActive || receptionTriggered || pausedAutomaticEvents) return false;
         if (receptionTimer !== null) window.clearTimeout(receptionTimer);
         receptionTimer = null;
         receptionActive = true;
@@ -2847,9 +3116,12 @@
       function scheduleReceptionEvent(delay) {
         if (receptionTimer !== null) window.clearTimeout(receptionTimer);
         receptionTimer = null;
-        if (!document.body.classList.contains("crt-view") || poweringOff || receptionTriggered) return;
+        if (!document.body.classList.contains("crt-view") || poweringOff || receptionTriggered || pausedAutomaticEvents) return;
+        delay = delay === undefined ? 45000 + Math.random() * 75000 : delay;
+        receptionEventAt = window.performance.now() + delay;
         receptionTimer = window.setTimeout(function () {
           receptionTimer = null;
+          receptionEventAt = null;
           if (!document.body.classList.contains("crt-view") || poweringOff ||
               !workstation.classList.contains("is-live")) return;
           if (document.hidden || input.value.trim() || crtTransitioning || activeGame ||
@@ -2863,7 +3135,7 @@
             return;
           }
           triggerReceptionEvent();
-        }, delay === undefined ? 45000 + Math.random() * 75000 : delay);
+        }, delay);
       }
 
       receptionApproach.addEventListener("click", async function () {
@@ -2954,7 +3226,7 @@
             !consoleFrame.classList.contains("crt-mode") ||
             !workstation.classList.contains("is-live") ||
             poweringOff || crtTransitioning || activeGame ||
-            !crtTestPattern.hidden || crtPowerDisconnected || receptionActive || crtPowerEventTriggered) {
+            !crtTestPattern.hidden || crtPowerDisconnected || receptionActive || crtPowerEventTriggered || pausedAutomaticEvents) {
           return false;
         }
 
@@ -3014,10 +3286,13 @@
         if (crtPowerEventTimer !== null) window.clearTimeout(crtPowerEventTimer);
         crtPowerEventTimer = null;
         if (!document.body.classList.contains("crt-view") ||
-            poweringOff || crtPowerDisconnected || crtPowerEventTriggered) return;
+            poweringOff || crtPowerDisconnected || crtPowerEventTriggered || pausedAutomaticEvents) return;
 
+        delay = delay === undefined ? 30000 + Math.random() * 60000 : delay;
+        crtPowerEventAt = window.performance.now() + delay;
         crtPowerEventTimer = window.setTimeout(function () {
           crtPowerEventTimer = null;
+          crtPowerEventAt = null;
           if (!document.body.classList.contains("crt-view") ||
               poweringOff || !workstation.classList.contains("is-live")) return;
           if (crtTransitioning || activeGame || receptionActive || !crtTestPattern.hidden) {
@@ -3031,7 +3306,7 @@
           }
 
           triggerCrtPowerEvent();
-        }, delay === undefined ? 30000 + Math.random() * 60000 : delay);
+        }, delay);
       }
 
       function tryReconnectCrtPower() {
@@ -3140,6 +3415,10 @@
       }
 
       function resetSession(clearSavedData, freshDisk) {
+        closeStationExplorer();
+        returningToComputer = false;
+        bootButton.setAttribute("aria-label", "Allumer la machine");
+        bootButton.title = "Allumer la machine";
         clearCrtPowerEventTimers();
         clearReception();
         receptionTriggered = false;
@@ -3149,6 +3428,10 @@
           archiveDiscovered = false;
           relayDiscovered = false;
           frequenciesDiscovered = false;
+          stationUnlocked = false;
+          stationRoom = "office";
+          stationTapeHeard = false;
+          stationDoorOpened = false;
           archiveVoiceCount = 0;
           resetTerminalColor();
           virtualDisk = freshDisk || createVirtualDisk();
@@ -3422,6 +3705,18 @@
 
       function startBootSequence() {
         if (bootButton.disabled) return;
+        if (returningToComputer) {
+          returningToComputer = false;
+          bootButton.setAttribute("aria-label", "Allumer la machine");
+          bootButton.title = "Allumer la machine";
+          bootScreen.hidden = true;
+          workstation.hidden = false;
+          workstation.classList.add("is-live");
+          workstation.setAttribute("aria-hidden", "false");
+          resumeAutomaticEvents();
+          input.focus();
+          return;
+        }
         bootButton.disabled = true;
         bootScreen.hidden = false;
         bootScreen.classList.remove("is-dismissed");
@@ -3432,13 +3727,54 @@
 
       bootButton.addEventListener("click", startBootSequence);
 
+      stationReturn.addEventListener("click", closeStationExplorer);
+      document.getElementById("station-office-exit").addEventListener("click", function () { moveStationRoom("hall"); });
+      document.getElementById("station-terminal-return").addEventListener("click", returnToComputer);
+      document.getElementById("station-hall-office").addEventListener("click", function () { moveStationRoom("office"); });
+      document.getElementById("station-hall-instruments").addEventListener("click", function () { moveStationRoom("instruments"); });
+      document.getElementById("station-hall-dark-door").addEventListener("click", openUnmarkedStationDoor);
+      document.getElementById("station-instruments-hall").addEventListener("click", function () { moveStationRoom("hall"); });
+      document.getElementById("station-recorder-inspect").addEventListener("click", function () {
+        stationTapeConsole.hidden = false;
+        stationTapePlay.focus();
+      });
+      stationTapeClose.addEventListener("click", function () {
+        stationTapeConsole.hidden = true;
+        document.getElementById("station-recorder-inspect").focus();
+      });
+      stationTapePosition.addEventListener("input", function () {
+        stationTapeTime.textContent = "23:" + String(Number(stationTapePosition.value)).padStart(2, "0");
+      });
+      document.getElementById("station-tape-back").addEventListener("click", function () {
+        stationTapePosition.value = String(Math.max(Number(stationTapePosition.min), Number(stationTapePosition.value) - 1));
+        stationTapePosition.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      document.getElementById("station-tape-forward").addEventListener("click", function () {
+        stationTapePosition.value = String(Math.min(Number(stationTapePosition.max), Number(stationTapePosition.value) + 1));
+        stationTapePosition.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      stationTapePlay.addEventListener("click", playStationTape);
+      document.addEventListener("keydown", function (event) {
+        if (stationExplorer.hidden || event.key !== "Escape") return;
+        event.preventDefault();
+        if (!stationTapeConsole.hidden) {
+          stationTapeConsole.hidden = true;
+          document.getElementById("station-recorder-inspect").focus();
+        } else closeStationExplorer();
+      });
+      document.addEventListener("visibilitychange", function () {
+        if (stationExplorer.hidden) return;
+        if (document.hidden) audioEngine.stopStationAmbience();
+        else if (soundEnabled) audioEngine.startStationAmbience();
+      });
+
       form.addEventListener("submit", function (event) {
         event.preventDefault();
         const value = input.value;
         input.value = "";
         updateCommandMirror();
         runCommand(value);
-        if (workstation.classList.contains("is-live") && !receptionActive && !crtPowerDisconnected) input.focus();
+        if (workstation.classList.contains("is-live") && !receptionActive && !crtPowerDisconnected && stationExplorer.hidden) input.focus();
       });
 
       document.addEventListener("keydown", function (event) {
